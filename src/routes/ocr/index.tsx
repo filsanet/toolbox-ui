@@ -1,9 +1,10 @@
 import { $, component$, useSignal, useStyles$ } from "@builder.io/qwik"
-import AboutStyles from './ocr.css?inline'
+import ToolStyles from '../tools.css?inline'
 import Modal from "~/components/modal/modal"
+import type { DocumentHead } from "@builder.io/qwik-city";
 
 export default component$(() => {
-  useStyles$(AboutStyles)
+  useStyles$(ToolStyles)
 
   const modalVisible = useSignal(false)
 
@@ -34,4 +35,12 @@ export default component$(() => {
       )}
     </article>
   )
-})
+});
+
+export const head: DocumentHead = {
+  title: 'OCR Tool',
+  meta: [{
+    name: "description",
+    content: "This is a tool for OCR"
+  }]
+}
