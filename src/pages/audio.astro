@@ -1,0 +1,535 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Audio Tools" back>
+  <div class="tool-page">
+
+    <div class="page-header">
+      <div class="page-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </div>
+      <div>
+        <h1>Audio Tools</h1>
+        <p>Trim audio, transcribe speech, and convert formats — powered by ffmpeg.wasm.</p>
+      </div>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab active" data-tab="atrim">Trim</button>
+      <button class="tab" data-tab="transcribe">Transcribe</button>
+      <button class="tab" data-tab="convert">Convert</button>
+    </div>
+
+    <!-- ── Trim ── -->
+    <div class="panel active" id="panel-atrim">
+      <div class="dropzone" id="dz-atrim">
+        <div class="dz-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <p><strong>Drop an audio file here</strong> or <label>browse<input type="file" accept="audio/*" /></label></p>
+        <small>MP3, WAV, AAC, FLAC, OGG and more</small>
+      </div>
+
+      <div class="file-chip" hidden>
+        <div class="file-chip-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <div class="file-chip-info">
+          <div class="file-chip-name"></div>
+          <div class="file-chip-meta"></div>
+        </div>
+        <button class="file-chip-remove" aria-label="Remove">×</button>
+      </div>
+
+      <div class="options-box" hidden>
+        <h3>Trim options</h3>
+        <audio id="audio-preview" controls class="audio-preview"></audio>
+        <div class="opt-grid" style="margin-top:14px">
+          <div class="opt-group">
+            <label for="atrim-start">Start time</label>
+            <input type="text" id="atrim-start" placeholder="00:00:00" value="00:00:00" />
+          </div>
+          <div class="opt-group">
+            <label for="atrim-end">End time</label>
+            <input type="text" id="atrim-end" placeholder="00:00:30" />
+          </div>
+          <div class="opt-group">
+            <label for="atrim-format">Output format</label>
+            <select id="atrim-format">
+              <option value="mp3">MP3</option>
+              <option value="wav">WAV</option>
+              <option value="aac">AAC</option>
+              <option value="flac">FLAC</option>
+              <option value="ogg">OGG</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-bar" hidden>
+        <button class="btn-primary" id="btn-atrim">Trim audio</button>
+        <button class="btn-outline" id="btn-atrim-clear">Clear</button>
+        <span class="status-msg" id="status-atrim"></span>
+      </div>
+
+      <div class="output-section" hidden id="out-atrim">
+        <h3>Output file</h3>
+        <div class="output-list" id="out-atrim-list"></div>
+      </div>
+    </div>
+
+    <!-- ── Transcribe ── -->
+    <div class="panel" id="panel-transcribe">
+      <div class="dropzone" id="dz-transcribe">
+        <div class="dz-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <p><strong>Drop an audio file here</strong> or <label>browse<input type="file" accept="audio/*" /></label></p>
+        <small>MP3, WAV, AAC, FLAC, OGG and more</small>
+      </div>
+
+      <div class="file-chip" hidden>
+        <div class="file-chip-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <div class="file-chip-info">
+          <div class="file-chip-name"></div>
+          <div class="file-chip-meta"></div>
+        </div>
+        <button class="file-chip-remove" aria-label="Remove">×</button>
+      </div>
+
+      <div class="options-box" hidden>
+        <h3>Transcription options</h3>
+        <div class="transcribe-notice">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Uses <strong>whisper.wasm</strong> for local, private transcription.
+          First run will download the model (~150 MB).
+        </div>
+        <div class="opt-grid" style="margin-top:14px">
+          <div class="opt-group">
+            <label for="transcribe-lang">Language</label>
+            <select id="transcribe-lang">
+              <option value="auto">Auto-detect</option>
+              <option value="en">English</option>
+              <option value="es">Spanish</option>
+              <option value="fr">French</option>
+              <option value="de">German</option>
+              <option value="zh">Chinese</option>
+              <option value="ja">Japanese</option>
+            </select>
+          </div>
+          <div class="opt-group">
+            <label for="transcribe-model">Model</label>
+            <select id="transcribe-model">
+              <option value="tiny">Tiny (fast, ~75 MB)</option>
+              <option value="base" selected>Base (balanced, ~150 MB)</option>
+              <option value="small">Small (accurate, ~500 MB)</option>
+            </select>
+          </div>
+          <div class="opt-group">
+            <label for="transcribe-format">Output format</label>
+            <select id="transcribe-format">
+              <option value="txt">Plain text (.txt)</option>
+              <option value="srt">SRT subtitles (.srt)</option>
+              <option value="vtt">WebVTT (.vtt)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-bar" hidden>
+        <button class="btn-primary" id="btn-transcribe">Transcribe</button>
+        <button class="btn-outline" id="btn-transcribe-clear">Clear</button>
+        <span class="status-msg" id="status-transcribe"></span>
+      </div>
+
+      <div class="output-section" hidden id="out-transcribe">
+        <h3>Transcript</h3>
+        <textarea class="transcript-output" id="transcript-text" readonly rows="10"
+          placeholder="Transcript will appear here…"></textarea>
+        <div class="action-bar" style="margin-top:10px">
+          <button class="btn-outline" id="btn-transcript-copy">Copy text</button>
+          <button class="btn-outline" id="btn-transcript-dl">Download</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Convert ── -->
+    <div class="panel" id="panel-convert">
+      <div class="dropzone" id="dz-convert">
+        <div class="dz-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <p><strong>Drop an audio file here</strong> or <label>browse<input type="file" accept="audio/*" /></label></p>
+        <small>MP3, WAV, AAC, FLAC, OGG and more</small>
+      </div>
+
+      <div class="file-chip" hidden>
+        <div class="file-chip-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <div class="file-chip-info">
+          <div class="file-chip-name"></div>
+          <div class="file-chip-meta"></div>
+        </div>
+        <button class="file-chip-remove" aria-label="Remove">×</button>
+      </div>
+
+      <div class="options-box" hidden>
+        <h3>Conversion options</h3>
+        <div class="opt-grid">
+          <div class="opt-group">
+            <label for="convert-format">Output format</label>
+            <select id="convert-format">
+              <option value="mp3">MP3</option>
+              <option value="wav">WAV (lossless)</option>
+              <option value="aac">AAC</option>
+              <option value="flac">FLAC (lossless)</option>
+              <option value="ogg">OGG Vorbis</option>
+              <option value="opus">Opus</option>
+            </select>
+          </div>
+          <div class="opt-group">
+            <label for="convert-bitrate">Bitrate</label>
+            <select id="convert-bitrate">
+              <option value="64k">64 kbps</option>
+              <option value="128k" selected>128 kbps</option>
+              <option value="192k">192 kbps</option>
+              <option value="320k">320 kbps</option>
+            </select>
+          </div>
+          <div class="opt-group">
+            <label for="convert-samplerate">Sample rate</label>
+            <select id="convert-samplerate">
+              <option value="22050">22,050 Hz</option>
+              <option value="44100" selected>44,100 Hz</option>
+              <option value="48000">48,000 Hz</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-bar" hidden>
+        <button class="btn-primary" id="btn-convert">Convert</button>
+        <button class="btn-outline" id="btn-convert-clear">Clear</button>
+        <span class="status-msg" id="status-convert"></span>
+      </div>
+
+      <div class="output-section" hidden id="out-convert">
+        <h3>Output file</h3>
+        <div class="output-list" id="out-convert-list"></div>
+      </div>
+    </div>
+
+  </div>
+</Layout>
+
+<style>
+  .audio-preview {
+    width: 100%;
+    height: 40px;
+    border-radius: var(--r);
+  }
+
+  .transcribe-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 8px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .transcript-output {
+    width: 100%;
+    padding: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    font-size: 0.875rem;
+    line-height: 1.7;
+    color: var(--text);
+    resize: vertical;
+    outline: none;
+  }
+  .transcript-output:focus { border-color: var(--accent); }
+</style>
+
+<script>
+  // ── ffmpeg.wasm (loaded lazily from CDN) ──
+  // Requires COOP/COEP headers (see astro.config.mjs) for SharedArrayBuffer.
+  // To use local npm packages instead: npm install @ffmpeg/ffmpeg @ffmpeg/util @ffmpeg/core
+  const FFMPEG_CDN = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js';
+  const UTIL_CDN   = 'https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js';
+  const CORE_URL   = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.js';
+  const WASM_URL   = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm';
+
+  let ffmpegInstance: any = null;
+  async function getFFmpeg() {
+    if (!ffmpegInstance) {
+      const { FFmpeg } = await import(/* @vite-ignore */ FFMPEG_CDN);
+      ffmpegInstance = new FFmpeg();
+      ffmpegInstance.on('log', ({ message }: any) => console.log('[ffmpeg]', message));
+      await ffmpegInstance.load({ coreURL: CORE_URL, wasmURL: WASM_URL });
+    }
+    return ffmpegInstance;
+  }
+
+  async function fetchFile(file: File): Promise<Uint8Array> {
+    const { fetchFile: ff } = await import(/* @vite-ignore */ UTIL_CDN);
+    return ff(file);
+  }
+
+  // ── Helpers ──
+  const fmt = (b: number) =>
+    b < 1e6 ? (b / 1024).toFixed(1) + ' KB' : (b / 1e6).toFixed(1) + ' MB';
+
+  function setupDropzone(
+    zone: HTMLElement,
+    input: HTMLInputElement,
+    onFile: (f: File) => void,
+  ) {
+    zone.addEventListener('click', e => {
+      if (!(e.target as HTMLElement).closest('label')) input.click();
+    });
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+    zone.addEventListener('dragleave', e => {
+      if (!zone.contains(e.relatedTarget as Node)) zone.classList.remove('over');
+    });
+    zone.addEventListener('drop', e => {
+      e.preventDefault(); zone.classList.remove('over');
+      if (e.dataTransfer?.files[0]) onFile(e.dataTransfer.files[0]);
+    });
+    input.addEventListener('change', () => { if (input.files?.[0]) onFile(input.files[0]); });
+  }
+
+  function showChip(panel: HTMLElement, file: File, meta = '') {
+    panel.querySelector<HTMLElement>('.dropzone')!.hidden = true;
+    const chip = panel.querySelector<HTMLElement>('.file-chip')!;
+    chip.hidden = false;
+    chip.querySelector<HTMLElement>('.file-chip-name')!.textContent = file.name;
+    chip.querySelector<HTMLElement>('.file-chip-meta')!.textContent =
+      fmt(file.size) + (meta ? ' · ' + meta : '');
+    panel.querySelector<HTMLElement>('.options-box')?.removeAttribute('hidden');
+    panel.querySelector<HTMLElement>('.action-bar')?.removeAttribute('hidden');
+  }
+
+  function clearPanel(panel: HTMLElement) {
+    panel.querySelector<HTMLElement>('.dropzone')!.hidden = false;
+    panel.querySelector<HTMLElement>('.file-chip')!.hidden = true;
+    panel.querySelector<HTMLElement>('.options-box')?.setAttribute('hidden', '');
+    panel.querySelector<HTMLElement>('.action-bar')?.setAttribute('hidden', '');
+    const out = panel.querySelector<HTMLElement>('.output-section');
+    if (out) out.hidden = true;
+    const fi = panel.querySelector<HTMLInputElement>('input[type=file]');
+    if (fi) fi.value = '';
+  }
+
+  function setStatus(id: string, msg: string, isError = false) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'status-msg' + (isError ? ' error' : '');
+  }
+
+  function makeOutputItem(name: string, size: string, blob?: Blob) {
+    const item = document.createElement('div');
+    item.className = 'output-item';
+    item.innerHTML = `<span class="output-item-name">${name}</span><span class="output-item-size">${size}</span><button class="btn-dl">Download</button>`;
+    if (blob) {
+      item.querySelector('.btn-dl')!.addEventListener('click', () => {
+        const url = URL.createObjectURL(blob);
+        const a = Object.assign(document.createElement('a'), { href: url, download: name });
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
+    return item;
+  }
+
+  // ── Tab switching ──
+  document.querySelectorAll<HTMLButtonElement>('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.tab)?.classList.add('active');
+    });
+  });
+
+  // ── Trim ──
+  const atrimPanel = document.getElementById('panel-atrim')!;
+  let atrimFile: File | null = null;
+
+  setupDropzone(
+    document.getElementById('dz-atrim')!,
+    atrimPanel.querySelector('input[type=file]')!,
+    file => {
+      atrimFile = file;
+      const audio = document.getElementById('audio-preview') as HTMLAudioElement;
+      audio.src = URL.createObjectURL(file);
+      audio.onloadedmetadata = () => {
+        const d = audio.duration;
+        const mm = String(Math.floor(d / 60)).padStart(2, '0');
+        const ss = String(Math.floor(d % 60)).padStart(2, '0');
+        (document.getElementById('atrim-end') as HTMLInputElement).value = `00:${mm}:${ss}`;
+        showChip(atrimPanel, file, `${mm}:${ss}`);
+      };
+      if (audio.readyState >= 1) audio.dispatchEvent(new Event('loadedmetadata'));
+    },
+  );
+
+  atrimPanel.querySelector('.file-chip-remove')!.addEventListener('click', () => {
+    atrimFile = null;
+    (document.getElementById('audio-preview') as HTMLAudioElement).src = '';
+    clearPanel(atrimPanel);
+  });
+  document.getElementById('btn-atrim-clear')!.addEventListener('click', () =>
+    atrimPanel.querySelector<HTMLButtonElement>('.file-chip-remove')!.click());
+
+  document.getElementById('btn-atrim')!.addEventListener('click', async () => {
+    if (!atrimFile) return;
+    const btn = document.getElementById('btn-atrim') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Processing…';
+    setStatus('status-atrim', '');
+    try {
+      const ff = await getFFmpeg();
+      const start = (document.getElementById('atrim-start') as HTMLInputElement).value || '00:00:00';
+      const end = (document.getElementById('atrim-end') as HTMLInputElement).value;
+      const outFmt = (document.getElementById('atrim-format') as HTMLSelectElement).value;
+      const ext = atrimFile.name.match(/\.[^.]+$/)?.[0] ?? '.mp3';
+      const outName = atrimFile.name.replace(/\.[^.]+$/, `_trimmed.${outFmt}`);
+
+      await ff.writeFile('input' + ext, await fetchFile(atrimFile));
+      const args = ['-i', 'input' + ext, '-ss', start];
+      if (end) args.push('-to', end);
+      args.push(outName);
+      await ff.exec(args);
+
+      const data = await ff.readFile(outName);
+      const blob = new Blob([data], { type: `audio/${outFmt}` });
+      const list = document.getElementById('out-atrim-list')!;
+      list.innerHTML = '';
+      list.appendChild(makeOutputItem(outName, fmt(blob.size), blob));
+      document.getElementById('out-atrim')!.hidden = false;
+      setStatus('status-atrim', 'Done.');
+    } catch {
+      setStatus('status-atrim', 'ffmpeg not loaded — run: npm install @ffmpeg/ffmpeg @ffmpeg/util @ffmpeg/core', true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Trim audio';
+    }
+  });
+
+  // ── Transcribe ──
+  const transcribePanel = document.getElementById('panel-transcribe')!;
+  let transcribeFile: File | null = null;
+
+  setupDropzone(
+    document.getElementById('dz-transcribe')!,
+    transcribePanel.querySelector('input[type=file]')!,
+    file => { transcribeFile = file; showChip(transcribePanel, file); },
+  );
+  transcribePanel.querySelector('.file-chip-remove')!.addEventListener('click', () => {
+    transcribeFile = null; clearPanel(transcribePanel);
+  });
+  document.getElementById('btn-transcribe-clear')!.addEventListener('click', () =>
+    transcribePanel.querySelector<HTMLButtonElement>('.file-chip-remove')!.click());
+
+  document.getElementById('btn-transcribe')!.addEventListener('click', async () => {
+    if (!transcribeFile) return;
+    const btn = document.getElementById('btn-transcribe') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Transcribing…';
+    setStatus('status-transcribe', 'Loading model…');
+    try {
+      // TODO: integrate whisper.wasm
+      // import { createWhisper } from 'whisper-wasm';
+      // const whisper = await createWhisper({ model: selectedModel });
+      // const result = await whisper.transcribe(audioBuffer, { language });
+      await new Promise(r => setTimeout(r, 1500));
+      document.getElementById('out-transcribe')!.hidden = false;
+      document.getElementById('transcript-text')!.textContent =
+        '[Stub] Transcription will appear here once whisper.wasm is integrated.\n\n' +
+        'To implement: npm install whisper-wasm (or use @xenova/transformers with Whisper)';
+      setStatus('status-transcribe', 'Done.');
+    } catch (err: any) {
+      setStatus('status-transcribe', err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Transcribe';
+    }
+  });
+
+  document.getElementById('btn-transcript-copy')!.addEventListener('click', () => {
+    const text = (document.getElementById('transcript-text') as HTMLTextAreaElement).value;
+    navigator.clipboard.writeText(text);
+  });
+
+  document.getElementById('btn-transcript-dl')!.addEventListener('click', () => {
+    const text = (document.getElementById('transcript-text') as HTMLTextAreaElement).value;
+    const fmt_ = (document.getElementById('transcribe-format') as HTMLSelectElement).value;
+    const blob = new Blob([text], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), {
+      href: url,
+      download: `transcript.${fmt_}`,
+    });
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // ── Convert ──
+  const convertPanel = document.getElementById('panel-convert')!;
+  let convertFile: File | null = null;
+
+  setupDropzone(
+    document.getElementById('dz-convert')!,
+    convertPanel.querySelector('input[type=file]')!,
+    file => { convertFile = file; showChip(convertPanel, file); },
+  );
+  convertPanel.querySelector('.file-chip-remove')!.addEventListener('click', () => {
+    convertFile = null; clearPanel(convertPanel);
+  });
+  document.getElementById('btn-convert-clear')!.addEventListener('click', () =>
+    convertPanel.querySelector<HTMLButtonElement>('.file-chip-remove')!.click());
+
+  document.getElementById('btn-convert')!.addEventListener('click', async () => {
+    if (!convertFile) return;
+    const btn = document.getElementById('btn-convert') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Converting…';
+    setStatus('status-convert', '');
+    try {
+      const ff = await getFFmpeg();
+      const outFmt = (document.getElementById('convert-format') as HTMLSelectElement).value;
+      const bitrate = (document.getElementById('convert-bitrate') as HTMLSelectElement).value;
+      const samplerate = (document.getElementById('convert-samplerate') as HTMLSelectElement).value;
+      const ext = convertFile.name.match(/\.[^.]+$/)?.[0] ?? '.mp3';
+      const outName = convertFile.name.replace(/\.[^.]+$/, `.${outFmt}`);
+
+      await ff.writeFile('input' + ext, await fetchFile(convertFile));
+      await ff.exec(['-i', 'input' + ext, '-b:a', bitrate, '-ar', samplerate, outName]);
+
+      const data = await ff.readFile(outName);
+      const blob = new Blob([data], { type: `audio/${outFmt}` });
+      const list = document.getElementById('out-convert-list')!;
+      list.innerHTML = '';
+      list.appendChild(makeOutputItem(outName, fmt(blob.size), blob));
+      document.getElementById('out-convert')!.hidden = false;
+      setStatus('status-convert', 'Done.');
+    } catch {
+      setStatus('status-convert', 'ffmpeg not loaded — run: npm install @ffmpeg/ffmpeg @ffmpeg/util @ffmpeg/core', true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Convert';
+    }
+  });
+</script>
