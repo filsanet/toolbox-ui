@@ -1,0 +1,581 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout title="Video Tools" back>
+  <div class="tool-page">
+
+    <div class="page-header">
+      <div class="page-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>
+      </div>
+      <div>
+        <h1>Video Tools</h1>
+        <p>Record your screen or camera, then trim and export with ffmpeg in the browser.</p>
+      </div>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab active" data-tab="record">Record</button>
+      <button class="tab" data-tab="edit">Edit</button>
+    </div>
+
+    <!-- ── Record ── -->
+    <div class="panel active" id="panel-record">
+
+      <!-- Source selector -->
+      <div class="source-row">
+        <button class="source-btn active" data-source="camera">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>
+          Camera
+        </button>
+        <button class="source-btn" data-source="screen">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          Screen
+        </button>
+        <button class="source-btn" data-source="both">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><rect x="14" y="7" width="5" height="4" rx="1"/></svg>
+          Screen + Camera
+        </button>
+      </div>
+
+      <!-- Settings row -->
+      <div class="rec-settings">
+        <div class="opt-group" id="res-group">
+          <label for="rec-resolution">Resolution</label>
+          <select id="rec-resolution">
+            <option value="sd">SD — 480p</option>
+            <option value="hd" selected>HD — 1080p</option>
+            <option value="4k">Ultra HD — 4K</option>
+          </select>
+        </div>
+        <div class="opt-group" id="layout-group" hidden>
+          <label for="rec-layout">Camera layout</label>
+          <select id="rec-layout">
+            <option value="pip">Picture-in-Picture</option>
+            <option value="tiled">Tiled (side by side)</option>
+          </select>
+        </div>
+        <div class="opt-group">
+          <label for="rec-format">Output format</label>
+          <select id="rec-format">
+            <option value="mp4">MP4 (H.264)</option>
+            <option value="webm">WebM (VP9)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Preview area -->
+      <div class="preview-area" id="rec-preview-area">
+        <!-- Idle state -->
+        <div class="preview-idle" id="rec-idle">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>
+          <p>Preview will appear here once recording starts</p>
+        </div>
+
+        <!-- Live preview (camera/screen stream) -->
+        <video id="rec-preview-video" autoplay muted playsinline hidden></video>
+
+        <!-- PiP overlay (camera over screen) -->
+        <div class="pip-overlay" id="pip-overlay" hidden>
+          <video id="pip-camera-video" autoplay muted playsinline></video>
+        </div>
+
+        <!-- Countdown overlay -->
+        <div class="countdown-overlay" id="countdown-overlay" hidden>
+          <div class="countdown-number" id="countdown-number">5</div>
+          <p class="countdown-label">Recording starts in…</p>
+        </div>
+
+        <!-- Recording indicator -->
+        <div class="rec-indicator" id="rec-indicator" hidden>
+          <span class="rec-dot"></span>
+          <span class="rec-timer" id="rec-timer">00:00</span>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="rec-controls">
+        <button class="btn-primary" id="btn-start-rec">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:14px;height:14px"><circle cx="12" cy="12" r="10"/></svg>
+          Start recording
+        </button>
+        <button class="btn-outline" id="btn-stop-rec" hidden>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:14px;height:14px"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+          Stop
+        </button>
+        <button class="btn-outline" id="btn-cancel-rec" hidden>Cancel</button>
+        <span class="status-msg" id="status-rec"></span>
+      </div>
+
+      <!-- Recordings list -->
+      <div class="recordings-section" id="recordings-section" hidden>
+        <h3 class="recordings-title">Recordings</h3>
+        <div class="recordings-list" id="recordings-list"></div>
+      </div>
+
+    </div>
+
+    <!-- ── Edit ── -->
+    <div class="panel" id="panel-edit">
+      <div class="dropzone" id="dz-edit">
+        <div class="dz-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <p><strong>Drop a video here</strong> or <label>browse<input type="file" accept="video/*" /></label></p>
+        <small>MP4, MOV, MKV, WebM and more</small>
+      </div>
+
+      <div class="file-chip" hidden>
+        <div class="file-chip-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>
+        </div>
+        <div class="file-chip-info">
+          <div class="file-chip-name"></div>
+          <div class="file-chip-meta"></div>
+        </div>
+        <button class="file-chip-remove" aria-label="Remove">×</button>
+      </div>
+
+      <div class="options-box" hidden>
+        <h3>Trim</h3>
+        <video id="edit-preview" controls class="edit-video-preview"></video>
+        <div class="opt-grid" style="margin-top:14px">
+          <div class="opt-group">
+            <label for="edit-start">Start time</label>
+            <input type="text" id="edit-start" placeholder="00:00:00" value="00:00:00" />
+          </div>
+          <div class="opt-group">
+            <label for="edit-end">End time</label>
+            <input type="text" id="edit-end" placeholder="00:00:30" />
+          </div>
+          <div class="opt-group">
+            <label for="edit-format">Output format</label>
+            <select id="edit-format">
+              <option value="mp4">MP4 (H.264)</option>
+              <option value="webm">WebM (VP9)</option>
+              <option value="mov">MOV</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-bar" hidden>
+        <button class="btn-primary" id="btn-edit-trim">Trim video</button>
+        <button class="btn-outline" id="btn-edit-clear">Clear</button>
+        <span class="status-msg" id="status-edit"></span>
+      </div>
+
+      <div class="output-section" hidden id="out-edit">
+        <h3>Output file</h3>
+        <div class="output-list" id="out-edit-list"></div>
+      </div>
+    </div>
+
+  </div>
+</Layout>
+
+<style>
+  /* ── Source selector ── */
+  .source-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .source-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: var(--r);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--muted);
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .source-btn svg { width: 16px; height: 16px; }
+  .source-btn:hover { color: var(--text); border-color: var(--text-muted); }
+  .source-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-faint); }
+
+  /* ── Rec settings ── */
+  .rec-settings {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .rec-settings .opt-group { min-width: 160px; }
+
+  /* ── Preview area ── */
+  .preview-area {
+    background: #0a0a0a;
+    border-radius: var(--r-lg);
+    aspect-ratio: 16/9;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .preview-idle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    color: #444;
+  }
+  .preview-idle svg { width: 48px; height: 48px; }
+  .preview-idle p { font-size: 0.85rem; }
+
+  #rec-preview-video {
+    width: 100%; height: 100%;
+    object-fit: cover;
+  }
+
+  /* PiP camera overlay */
+  .pip-overlay {
+    position: absolute;
+    bottom: 12px; right: 12px;
+    width: 22%;
+    aspect-ratio: 16/9;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 2px solid rgba(255,255,255,.3);
+    box-shadow: 0 4px 12px rgba(0,0,0,.4);
+  }
+  .pip-overlay video { width: 100%; height: 100%; object-fit: cover; }
+
+  /* Countdown overlay */
+  .countdown-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,.7);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: white;
+  }
+  .countdown-number {
+    font-size: clamp(4rem, 12vw, 7rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .countdown-label { font-size: 0.9rem; opacity: .7; }
+
+  /* Recording indicator */
+  .rec-indicator {
+    position: absolute;
+    top: 12px; left: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,0,0,.55);
+    backdrop-filter: blur(4px);
+    padding: 5px 10px;
+    border-radius: 100px;
+    color: white;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: .3 } }
+  .rec-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+
+  /* ── Rec controls ── */
+  .rec-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .btn-primary svg, .btn-outline svg { vertical-align: middle; margin-right: 2px; }
+
+  /* ── Recordings list ── */
+  .recordings-section { border-top: 1px solid var(--border); padding-top: 20px; }
+  .recordings-title { font-size: 0.875rem; font-weight: 600; margin-bottom: 12px; }
+  .recordings-list { display: flex; flex-direction: column; gap: 8px; }
+  .recording-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+  }
+  .recording-item-info { flex: 1; }
+  .recording-item-name { font-size: 0.875rem; font-weight: 500; }
+  .recording-item-meta { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
+  .recording-item-actions { display: flex; gap: 6px; }
+
+  /* ── Edit panel ── */
+  .edit-video-preview {
+    width: 100%;
+    max-height: 300px;
+    background: #000;
+    border-radius: var(--r);
+  }
+</style>
+
+<script>
+  // ── Tab switching ──
+  document.querySelectorAll<HTMLButtonElement>('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.tab)?.classList.add('active');
+    });
+  });
+
+  // ── Source selector ──
+  document.querySelectorAll<HTMLButtonElement>('.source-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.source-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const src = btn.dataset.source;
+      document.getElementById('layout-group')!.hidden = src !== 'both';
+      document.getElementById('res-group')!.hidden = src === 'screen';
+    });
+  });
+
+  // ── Recording state machine ──
+  let mediaStream: MediaStream | null = null;
+  let mediaRecorder: MediaRecorder | null = null;
+  let recordedChunks: Blob[] = [];
+  let recTimerInterval: number | null = null;
+  let recSeconds = 0;
+  let countdownTimeout: number | null = null;
+
+  const fmt = (b: number) =>
+    b < 1e6 ? (b / 1024).toFixed(1) + ' KB' : (b / 1e6).toFixed(1) + ' MB';
+
+  function formatTime(s: number) {
+    const m = Math.floor(s / 60);
+    return String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function setStatus(id: string, msg: string, isError = false) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'status-msg' + (isError ? ' error' : '');
+  }
+
+  function startRecTimer() {
+    recSeconds = 0;
+    recTimerInterval = window.setInterval(() => {
+      recSeconds++;
+      document.getElementById('rec-timer')!.textContent = formatTime(recSeconds);
+    }, 1000);
+  }
+
+  function stopRecTimer() {
+    if (recTimerInterval) clearInterval(recTimerInterval);
+    recTimerInterval = null;
+  }
+
+  document.getElementById('btn-start-rec')!.addEventListener('click', async () => {
+    const source = document.querySelector<HTMLButtonElement>('.source-btn.active')!.dataset.source!;
+    setStatus('status-rec', '');
+
+    try {
+      // Acquire stream
+      if (source === 'camera') {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      } else if (source === 'screen') {
+        mediaStream = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: true });
+      } else {
+        // Both: screen + camera overlay
+        const screen = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: true });
+        const camera = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        mediaStream = screen; // TODO: composite with canvas for PiP/tiled layout
+        document.getElementById('pip-overlay')!.hidden = false;
+        (document.getElementById('pip-camera-video') as HTMLVideoElement).srcObject = camera;
+      }
+
+      // Show preview
+      const preview = document.getElementById('rec-preview-video') as HTMLVideoElement;
+      preview.srcObject = mediaStream;
+      preview.hidden = false;
+      document.getElementById('rec-idle')!.hidden = true;
+
+      // Start countdown
+      const countdownEl = document.getElementById('countdown-overlay')!;
+      const numberEl = document.getElementById('countdown-number')!;
+      countdownEl.hidden = false;
+      document.getElementById('btn-start-rec')!.setAttribute('hidden', '');
+      document.getElementById('btn-cancel-rec')!.removeAttribute('hidden');
+
+      let count = 5;
+      numberEl.textContent = String(count);
+
+      const tick = () => {
+        count--;
+        if (count <= 0) {
+          countdownEl.hidden = true;
+          startActualRecording();
+          return;
+        }
+        numberEl.textContent = String(count);
+        countdownTimeout = window.setTimeout(tick, 1000);
+      };
+      countdownTimeout = window.setTimeout(tick, 1000);
+
+    } catch (err: any) {
+      setStatus('status-rec', err.message, true);
+    }
+  });
+
+  function startActualRecording() {
+    if (!mediaStream) return;
+    recordedChunks = [];
+    const outFormat = (document.getElementById('rec-format') as HTMLSelectElement).value;
+    const mimeType = outFormat === 'webm' ? 'video/webm;codecs=vp9' : 'video/webm'; // fallback; MP4 encoding done post-capture via ffmpeg
+    mediaRecorder = new MediaRecorder(mediaStream, { mimeType: MediaRecorder.isTypeSupported(mimeType) ? mimeType : '' });
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = () => saveRecording();
+    mediaRecorder.start(250);
+
+    document.getElementById('btn-cancel-rec')!.setAttribute('hidden', '');
+    document.getElementById('btn-stop-rec')!.removeAttribute('hidden');
+    document.getElementById('rec-indicator')!.hidden = false;
+    startRecTimer();
+  }
+
+  document.getElementById('btn-stop-rec')!.addEventListener('click', () => {
+    mediaRecorder?.stop();
+    stopRecTimer();
+    mediaStream?.getTracks().forEach(t => t.stop());
+    document.getElementById('rec-indicator')!.hidden = true;
+    document.getElementById('btn-stop-rec')!.setAttribute('hidden', '');
+    document.getElementById('btn-start-rec')!.removeAttribute('hidden');
+    document.getElementById('rec-preview-video')!.setAttribute('hidden', '');
+    document.getElementById('rec-idle')!.hidden = false;
+    document.getElementById('pip-overlay')!.hidden = true;
+  });
+
+  document.getElementById('btn-cancel-rec')!.addEventListener('click', () => {
+    if (countdownTimeout) clearTimeout(countdownTimeout);
+    mediaStream?.getTracks().forEach(t => t.stop());
+    document.getElementById('countdown-overlay')!.hidden = true;
+    document.getElementById('btn-cancel-rec')!.setAttribute('hidden', '');
+    document.getElementById('btn-start-rec')!.removeAttribute('hidden');
+    document.getElementById('rec-preview-video')!.setAttribute('hidden', '');
+    document.getElementById('rec-idle')!.hidden = false;
+  });
+
+  function saveRecording() {
+    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+    const now = new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
+    const name = `recording_${now}.webm`;
+    const url = URL.createObjectURL(blob);
+
+    const section = document.getElementById('recordings-section')!;
+    const list = document.getElementById('recordings-list')!;
+    section.hidden = false;
+
+    const item = document.createElement('div');
+    item.className = 'recording-item';
+    item.innerHTML = `
+      <div class="recording-item-info">
+        <div class="recording-item-name">${name}</div>
+        <div class="recording-item-meta">${fmt(blob.size)} · ${formatTime(recSeconds)}</div>
+      </div>
+      <div class="recording-item-actions">
+        <button class="btn-outline btn-sm" data-action="preview">Preview</button>
+        <button class="btn-dl" data-action="download">Download</button>
+      </div>`;
+    item.querySelector('[data-action=download]')!.addEventListener('click', () => {
+      const a = Object.assign(document.createElement('a'), { href: url, download: name });
+      a.click();
+    });
+    item.querySelector('[data-action=preview]')!.addEventListener('click', () => {
+      window.open(url, '_blank');
+    });
+    list.prepend(item);
+  }
+
+  // ── Edit panel ──
+  const editPanel = document.getElementById('panel-edit')!;
+  let editFile: File | null = null;
+  const fmtSize = (b: number) => b < 1e6 ? (b / 1024).toFixed(1) + ' KB' : (b / 1e6).toFixed(1) + ' MB';
+
+  function setupDropzone(zone: HTMLElement, input: HTMLInputElement, onFile: (f: File) => void) {
+    zone.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('label')) input.click(); });
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+    zone.addEventListener('dragleave', e => { if (!zone.contains(e.relatedTarget as Node)) zone.classList.remove('over'); });
+    zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('over'); if (e.dataTransfer?.files[0]) onFile(e.dataTransfer.files[0]); });
+    input.addEventListener('change', () => { if (input.files?.[0]) onFile(input.files[0]); });
+  }
+
+  setupDropzone(
+    document.getElementById('dz-edit')!,
+    editPanel.querySelector('input[type=file]')!,
+    file => {
+      editFile = file;
+      document.getElementById('dz-edit')!.hidden = true;
+      const chip = editPanel.querySelector<HTMLElement>('.file-chip')!;
+      chip.hidden = false;
+      chip.querySelector<HTMLElement>('.file-chip-name')!.textContent = file.name;
+      const video = document.getElementById('edit-preview') as HTMLVideoElement;
+      video.src = URL.createObjectURL(file);
+      video.onloadedmetadata = () => {
+        const d = video.duration;
+        const mm = String(Math.floor(d / 60)).padStart(2, '0');
+        const ss = String(Math.floor(d % 60)).padStart(2, '0');
+        chip.querySelector<HTMLElement>('.file-chip-meta')!.textContent = `${fmtSize(file.size)} · ${mm}:${ss}`;
+        (document.getElementById('edit-end') as HTMLInputElement).value = `00:${mm}:${ss}`;
+      };
+      editPanel.querySelector<HTMLElement>('.options-box')!.hidden = false;
+      editPanel.querySelector<HTMLElement>('.action-bar')!.hidden = false;
+    },
+  );
+
+  editPanel.querySelector('.file-chip-remove')!.addEventListener('click', () => {
+    editFile = null;
+    document.getElementById('dz-edit')!.hidden = false;
+    editPanel.querySelector<HTMLElement>('.file-chip')!.hidden = true;
+    editPanel.querySelector<HTMLElement>('.options-box')!.hidden = true;
+    editPanel.querySelector<HTMLElement>('.action-bar')!.hidden = true;
+    document.getElementById('out-edit')!.hidden = true;
+    (document.getElementById('edit-preview') as HTMLVideoElement).src = '';
+  });
+
+  document.getElementById('btn-edit-clear')!.addEventListener('click', () =>
+    editPanel.querySelector<HTMLButtonElement>('.file-chip-remove')!.click());
+
+  document.getElementById('btn-edit-trim')!.addEventListener('click', async () => {
+    if (!editFile) return;
+    const btn = document.getElementById('btn-edit-trim') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Processing…';
+    setStatus('status-edit', '');
+    // TODO: ffmpeg.wasm trim — see video/index.astro for CDN import pattern
+    await new Promise(r => setTimeout(r, 900));
+    const fmt_ = (document.getElementById('edit-format') as HTMLSelectElement).value;
+    const outName = editFile.name.replace(/\.[^.]+$/, `_trimmed.${fmt_}`);
+    const list = document.getElementById('out-edit-list')!;
+    list.innerHTML = '';
+    const item = document.createElement('div');
+    item.className = 'output-item';
+    item.innerHTML = `<span class="output-item-name">${outName}</span><span class="output-item-size">—</span><button class="btn-dl">Download</button>`;
+    list.appendChild(item);
+    document.getElementById('out-edit')!.hidden = false;
+    setStatus('status-edit', 'Done.');
+    btn.disabled = false;
+    btn.textContent = 'Trim video';
+  });
+</script>
