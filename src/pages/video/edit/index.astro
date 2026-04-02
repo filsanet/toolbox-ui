@@ -1,0 +1,136 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+
+<Layout title="Video — Edit" back>
+  <div class="tool-page">
+
+    <div class="page-header">
+      <div class="page-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M17.5 2.5a2.121 2.121 0 0 1 3 3L12 14l-4 1 1-4 8.5-8.5z"/></svg>
+      </div>
+      <div>
+        <h1>Edit Video</h1>
+        <p>Trim a video clip to a start and end time, then export.</p>
+      </div>
+    </div>
+
+    <div class="dropzone" id="dz-edit">
+      <div class="dz-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <p><strong>Drop a video here</strong> or <label>browse<input type="file" id="edit-input" accept="video/*" /></label></p>
+      <small>MP4, MOV, MKV, WebM and more</small>
+    </div>
+
+    <div class="file-chip" hidden>
+      <div class="file-chip-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>
+      </div>
+      <div class="file-chip-info">
+        <div class="file-chip-name"></div>
+        <div class="file-chip-meta"></div>
+      </div>
+      <button class="file-chip-remove" aria-label="Remove">×</button>
+    </div>
+
+    <div class="options-box" hidden>
+      <h3>Trim</h3>
+      <video id="edit-preview" controls class="edit-video-preview"></video>
+      <div class="opt-grid" style="margin-top:14px">
+        <div class="opt-group">
+          <label for="edit-start">Start time</label>
+          <input type="text" id="edit-start" placeholder="00:00:00" value="00:00:00" />
+        </div>
+        <div class="opt-group">
+          <label for="edit-end">End time</label>
+          <input type="text" id="edit-end" placeholder="00:00:30" />
+        </div>
+        <div class="opt-group">
+          <label for="edit-format">Output format</label>
+          <select id="edit-format">
+            <option value="mp4">MP4 (H.264)</option>
+            <option value="webm">WebM (VP9)</option>
+            <option value="mov">MOV</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-bar" hidden>
+      <button class="btn-primary" id="btn-edit-trim">Trim video</button>
+      <button class="btn-outline" id="btn-edit-clear">Clear</button>
+      <span class="status-msg" id="status-edit"></span>
+    </div>
+
+    <div class="output-section" hidden id="out-edit">
+      <h3>Output file</h3>
+      <div class="output-list" id="out-edit-list"></div>
+    </div>
+
+  </div>
+</Layout>
+
+<style>
+  .edit-video-preview {
+    width: 100%;
+    max-height: 300px;
+    background: #000;
+    border-radius: var(--r);
+  }
+</style>
+
+<script>
+  import { fmt, setStatus, makeOutputItem, setupDropzone, showChip } from '../../../lib/utils';
+
+  const dz    = document.getElementById('dz-edit')!;
+  const input = document.getElementById('edit-input') as HTMLInputElement;
+  const chip  = document.querySelector<HTMLElement>('.file-chip')!;
+  let editFile: File | null = null;
+
+  setupDropzone(dz, input, file => {
+    editFile = file;
+    const video = document.getElementById('edit-preview') as HTMLVideoElement;
+    video.src = URL.createObjectURL(file);
+    video.onloadedmetadata = () => {
+      const d = video.duration;
+      const mm = String(Math.floor(d / 60)).padStart(2, '0');
+      const ss = String(Math.floor(d % 60)).padStart(2, '0');
+      const meta = `${fmt(file.size)} · ${mm}:${ss}`;
+      showChip(chip, dz, file, meta);
+      (document.getElementById('edit-end') as HTMLInputElement).value = `00:${mm}:${ss}`;
+    };
+    document.querySelector<HTMLElement>('.options-box')!.hidden = false;
+    document.querySelector<HTMLElement>('.action-bar')!.hidden = false;
+  });
+
+  chip.querySelector('.file-chip-remove')!.addEventListener('click', () => {
+    editFile = null;
+    dz.hidden = false;
+    chip.hidden = true;
+    document.querySelector<HTMLElement>('.options-box')!.hidden = true;
+    document.querySelector<HTMLElement>('.action-bar')!.hidden = true;
+    document.getElementById('out-edit')!.hidden = true;
+    (document.getElementById('edit-preview') as HTMLVideoElement).src = '';
+  });
+
+  document.getElementById('btn-edit-clear')!.addEventListener('click', () =>
+    chip.querySelector<HTMLButtonElement>('.file-chip-remove')!.click());
+
+  document.getElementById('btn-edit-trim')!.addEventListener('click', async () => {
+    if (!editFile) return;
+    const btn = document.getElementById('btn-edit-trim') as HTMLButtonElement;
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Processing…';
+    setStatus('status-edit', '');
+    // TODO: ffmpeg.wasm trim
+    await new Promise(r => setTimeout(r, 900));
+    const outFmt  = (document.getElementById('edit-format') as HTMLSelectElement).value;
+    const outName = editFile.name.replace(/\.[^.]+$/, `_trimmed.${outFmt}`);
+    const list = document.getElementById('out-edit-list')!;
+    list.innerHTML = '';
+    list.appendChild(makeOutputItem(outName, '—'));
+    document.getElementById('out-edit')!.hidden = false;
+    setStatus('status-edit', 'Done.');
+    btn.disabled = false; btn.textContent = 'Trim video';
+  });
+</script>

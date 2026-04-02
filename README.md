@@ -6,32 +6,32 @@ A collection of mostly in-browser tools.
 
 When a PDF is uploaded, the pages appear as thumbnails in a grid. Each thumbnail has a checkbox to select it for processing.
 
-* Extract text from a PDF using OCR
-* Save selected pages of a PDF
-* Split a PDF into multiple PDFs
-* Merge multiple PDFs into one PDF
-* Compress a PDF
+* pdf/ocr - Extract text from a PDF using OCR
+* pdf/save-pages - Save selected pages of a PDF
+* pdf/split - Split a PDF into multiple PDFs
+* pdf/merge - Merge multiple PDFs into one PDF
+* pdf/compress - Compress a PDF
 
 ## Video Tools
 
-* Video recorder, including screen recording.
+* video/record - Video recorder, including screen recording.
   * Video Settings should include  resolution - SD, HF, or ultra HD
   * have a 5 second countdown before recording starts
   * Video layout for screen recording should include options for picture in picture, or tiled, with the camera feed being overlayed on the screen recording.
-* Video editor - using ffmpeg in the browser, allows to trim
+* video/edit - Video editor - using ffmpeg in the browser, allows to trim
 
 ## Audio Tools
 
-* Audio recorder
+* audio/record - Audio recorder
   * Audio recorder should record from microphone, or capture system audio
   * have a 5 second countdown before recording starts
 
-* Audio editor - trim, removing dead air. combine two tracks.
-* Audit format - convert between different audio formats.
+* audio/edit - Audio editor - trim, removing dead air. combine two tracks.
+* audio/convert - convert between different audio formats.
 
 ## Wordcloud Tools
 
-* Wordcloud generator - should support Japanese and English, and do word segmentation for Japanese. Should also have stopword lists for english and Japanese.
+* wordcloud/ - Wordcloud generator - should support Japanese and English, and do word segmentation for Japanese. Should also have stopword lists for english and Japanese.
 
 
 

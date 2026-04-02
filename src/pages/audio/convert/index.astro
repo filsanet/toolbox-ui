@@ -1,0 +1,121 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+
+<Layout title="Audio — Convert" back>
+  <div class="tool-page">
+
+    <div class="page-header">
+      <div class="page-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </div>
+      <div>
+        <h1>Convert Audio</h1>
+        <p>Convert audio files between MP3, WAV, AAC, FLAC, OGG, and Opus.</p>
+      </div>
+    </div>
+
+    <div class="dropzone" id="dz-aconvert">
+      <div class="dz-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <p><strong>Drop an audio file here</strong> or <label>browse<input type="file" id="aconvert-input" accept="audio/*" /></label></p>
+      <small>MP3, WAV, AAC, FLAC, OGG, Opus and more</small>
+    </div>
+
+    <div class="file-chip" hidden>
+      <div class="file-chip-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+      <div class="file-chip-info"><div class="file-chip-name"></div><div class="file-chip-meta"></div></div>
+      <button class="file-chip-remove" aria-label="Remove">×</button>
+    </div>
+
+    <div class="options-box" hidden>
+      <h3>Conversion options</h3>
+      <div class="opt-grid">
+        <div class="opt-group">
+          <label for="aconv-format">Output format</label>
+          <select id="aconv-format">
+            <option value="mp3">MP3</option>
+            <option value="wav">WAV (lossless)</option>
+            <option value="aac">AAC</option>
+            <option value="flac">FLAC (lossless)</option>
+            <option value="ogg">OGG Vorbis</option>
+            <option value="opus">Opus</option>
+          </select>
+        </div>
+        <div class="opt-group">
+          <label for="aconv-bitrate">Bitrate</label>
+          <select id="aconv-bitrate">
+            <option value="64k">64 kbps</option>
+            <option value="128k" selected>128 kbps</option>
+            <option value="192k">192 kbps</option>
+            <option value="320k">320 kbps</option>
+          </select>
+        </div>
+        <div class="opt-group">
+          <label for="aconv-rate">Sample rate</label>
+          <select id="aconv-rate">
+            <option value="22050">22,050 Hz</option>
+            <option value="44100" selected>44,100 Hz</option>
+            <option value="48000">48,000 Hz</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-bar" hidden>
+      <button class="btn-primary" id="btn-aconvert">Convert</button>
+      <button class="btn-outline" id="btn-aconvert-clear">Clear</button>
+      <span class="status-msg" id="status-aconvert"></span>
+    </div>
+
+    <div class="output-section" hidden id="out-aconvert">
+      <h3>Output file</h3>
+      <div class="output-list" id="out-aconvert-list"></div>
+    </div>
+
+  </div>
+</Layout>
+
+<script>
+  import { fmt, setStatus, makeOutputItem, setupDropzone, showChip } from '../../../lib/utils';
+
+  const dz    = document.getElementById('dz-aconvert')!;
+  const input = document.getElementById('aconvert-input') as HTMLInputElement;
+  const chip  = document.querySelector<HTMLElement>('.file-chip')!;
+  let aconvertFile: File | null = null;
+
+  setupDropzone(dz, input, file => {
+    aconvertFile = file;
+    showChip(chip, dz, file);
+    document.querySelector<HTMLElement>('.options-box')!.hidden = false;
+    document.querySelector<HTMLElement>('.action-bar')!.hidden = false;
+  });
+
+  chip.querySelector('.file-chip-remove')!.addEventListener('click', () => {
+    aconvertFile = null;
+    dz.hidden = false;
+    chip.hidden = true;
+    document.querySelector<HTMLElement>('.options-box')!.hidden = true;
+    document.querySelector<HTMLElement>('.action-bar')!.hidden = true;
+    document.getElementById('out-aconvert')!.hidden = true;
+  });
+
+  document.getElementById('btn-aconvert-clear')!.addEventListener('click', () =>
+    chip.querySelector<HTMLButtonElement>('.file-chip-remove')!.click());
+
+  document.getElementById('btn-aconvert')!.addEventListener('click', async () => {
+    if (!aconvertFile) return;
+    const btn = document.getElementById('btn-aconvert') as HTMLButtonElement;
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Converting…';
+    // TODO: ffmpeg.wasm convert
+    await new Promise(r => setTimeout(r, 900));
+    const outFmt = (document.getElementById('aconv-format') as HTMLSelectElement).value;
+    const list   = document.getElementById('out-aconvert-list')!;
+    list.innerHTML = '';
+    list.appendChild(makeOutputItem(aconvertFile.name.replace(/\.[^.]+$/, `.${outFmt}`), '—'));
+    document.getElementById('out-aconvert')!.hidden = false;
+    setStatus('status-aconvert', 'Done.');
+    btn.disabled = false; btn.textContent = 'Convert';
+  });
+</script>

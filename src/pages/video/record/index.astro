@@ -1,0 +1,308 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+
+<Layout title="Video — Record" back>
+  <div class="tool-page">
+
+    <div class="page-header">
+      <div class="page-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>
+      </div>
+      <div>
+        <h1>Record Video</h1>
+        <p>Capture camera, screen, or both with a 5-second countdown.</p>
+      </div>
+    </div>
+
+    <div class="source-row">
+      <button class="source-btn active" data-source="camera">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>
+        Camera
+      </button>
+      <button class="source-btn" data-source="screen">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        Screen
+      </button>
+      <button class="source-btn" data-source="both">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><rect x="14" y="7" width="5" height="4" rx="1"/></svg>
+        Screen + Camera
+      </button>
+    </div>
+
+    <div class="rec-settings">
+      <div class="opt-group" id="res-group">
+        <label for="rec-resolution">Resolution</label>
+        <select id="rec-resolution">
+          <option value="sd">SD — 480p</option>
+          <option value="hd" selected>HD — 1080p</option>
+          <option value="4k">Ultra HD — 4K</option>
+        </select>
+      </div>
+      <div class="opt-group" id="layout-group" hidden>
+        <label for="rec-layout">Camera layout</label>
+        <select id="rec-layout">
+          <option value="pip">Picture-in-Picture</option>
+          <option value="tiled">Tiled (side by side)</option>
+        </select>
+      </div>
+      <div class="opt-group">
+        <label for="rec-format">Output format</label>
+        <select id="rec-format">
+          <option value="mp4">MP4 (H.264)</option>
+          <option value="webm">WebM (VP9)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="preview-area" id="rec-preview-area">
+      <div class="preview-idle" id="rec-idle">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>
+        <p>Preview will appear here once recording starts</p>
+      </div>
+      <video id="rec-preview-video" autoplay muted playsinline hidden></video>
+      <div class="pip-overlay" id="pip-overlay" hidden>
+        <video id="pip-camera-video" autoplay muted playsinline></video>
+      </div>
+      <div class="countdown-overlay" id="countdown-overlay" hidden>
+        <div class="countdown-number" id="countdown-number">5</div>
+        <p class="countdown-label">Recording starts in…</p>
+      </div>
+      <div class="rec-indicator" id="rec-indicator" hidden>
+        <span class="rec-dot"></span>
+        <span class="rec-timer" id="rec-timer">00:00</span>
+      </div>
+    </div>
+
+    <div class="rec-controls">
+      <button class="btn-primary" id="btn-start-rec">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:14px;height:14px"><circle cx="12" cy="12" r="10"/></svg>
+        Start recording
+      </button>
+      <button class="btn-outline" id="btn-stop-rec" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:14px;height:14px"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+        Stop
+      </button>
+      <button class="btn-outline" id="btn-cancel-rec" hidden>Cancel</button>
+      <span class="status-msg" id="status-rec"></span>
+    </div>
+
+    <div class="recordings-section" id="recordings-section" hidden>
+      <h3 class="recordings-title">Recordings</h3>
+      <div class="recordings-list" id="recordings-list"></div>
+    </div>
+
+  </div>
+</Layout>
+
+<style>
+  .source-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .source-btn {
+    display: flex; align-items: center; gap: 6px; padding: 8px 14px;
+    background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--r);
+    font-size: 0.875rem; font-weight: 500; color: var(--muted);
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .source-btn svg { width: 16px; height: 16px; }
+  .source-btn:hover { color: var(--text); border-color: var(--text-muted); }
+  .source-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-faint); }
+
+  .rec-settings { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .rec-settings .opt-group { min-width: 160px; }
+
+  .preview-area {
+    background: #0a0a0a; border-radius: var(--r-lg); aspect-ratio: 16/9;
+    position: relative; overflow: hidden; margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .preview-idle { display: flex; flex-direction: column; align-items: center; gap: 10px; color: #444; }
+  .preview-idle svg { width: 48px; height: 48px; }
+  .preview-idle p { font-size: 0.85rem; }
+  #rec-preview-video { width: 100%; height: 100%; object-fit: cover; }
+
+  .pip-overlay {
+    position: absolute; bottom: 12px; right: 12px; width: 22%; aspect-ratio: 16/9;
+    border-radius: 6px; overflow: hidden; border: 2px solid rgba(255,255,255,.3);
+    box-shadow: 0 4px 12px rgba(0,0,0,.4);
+  }
+  .pip-overlay video { width: 100%; height: 100%; object-fit: cover; }
+
+  .countdown-overlay {
+    position: absolute; inset: 0; background: rgba(0,0,0,.7);
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 8px; color: white;
+  }
+  .countdown-number {
+    font-size: clamp(4rem, 12vw, 7rem); font-weight: 800;
+    letter-spacing: -0.04em; color: var(--accent); line-height: 1;
+  }
+  .countdown-label { font-size: 0.9rem; opacity: .7; }
+
+  .rec-indicator {
+    position: absolute; top: 12px; left: 12px;
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(0,0,0,.55); backdrop-filter: blur(4px);
+    padding: 5px 10px; border-radius: 100px;
+    color: white; font-size: 0.78rem; font-weight: 600;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: .3 } }
+  .rec-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; animation: pulse 1.2s ease-in-out infinite; }
+
+  .rec-controls { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
+  .btn-primary svg, .btn-outline svg { vertical-align: middle; margin-right: 2px; }
+
+  .recordings-section { border-top: 1px solid var(--border); padding-top: 20px; }
+  .recordings-title { font-size: 0.875rem; font-weight: 600; margin-bottom: 12px; }
+  .recordings-list { display: flex; flex-direction: column; gap: 8px; }
+  .recording-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+  }
+  .recording-item-info { flex: 1; }
+  .recording-item-name { font-size: 0.875rem; font-weight: 500; }
+  .recording-item-meta { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
+  .recording-item-actions { display: flex; gap: 6px; }
+</style>
+
+<script>
+  import { fmt, setStatus } from '../../../lib/utils';
+
+  function formatTime(s: number) {
+    const m = Math.floor(s / 60);
+    return String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.source-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.source-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const src = btn.dataset.source;
+      document.getElementById('layout-group')!.hidden = src !== 'both';
+      document.getElementById('res-group')!.hidden    = src === 'screen';
+    });
+  });
+
+  let mediaStream: MediaStream | null = null;
+  let mediaRecorder: MediaRecorder | null = null;
+  let recordedChunks: Blob[] = [];
+  let recTimerInterval: number | null = null;
+  let recSeconds = 0;
+  let countdownTimeout: number | null = null;
+
+  function startRecTimer() {
+    recSeconds = 0;
+    recTimerInterval = window.setInterval(() => {
+      recSeconds++;
+      document.getElementById('rec-timer')!.textContent = formatTime(recSeconds);
+    }, 1000);
+  }
+  function stopRecTimer() {
+    if (recTimerInterval) clearInterval(recTimerInterval);
+    recTimerInterval = null;
+  }
+
+  document.getElementById('btn-start-rec')!.addEventListener('click', async () => {
+    const source = document.querySelector<HTMLButtonElement>('.source-btn.active')!.dataset.source!;
+    setStatus('status-rec', '');
+    try {
+      if (source === 'camera') {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      } else if (source === 'screen') {
+        mediaStream = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: true });
+      } else {
+        const screen = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: true });
+        const camera = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        mediaStream = screen;
+        document.getElementById('pip-overlay')!.hidden = false;
+        (document.getElementById('pip-camera-video') as HTMLVideoElement).srcObject = camera;
+      }
+
+      const preview = document.getElementById('rec-preview-video') as HTMLVideoElement;
+      preview.srcObject = mediaStream;
+      preview.hidden = false;
+      document.getElementById('rec-idle')!.hidden = true;
+
+      const countdownEl = document.getElementById('countdown-overlay')!;
+      const numberEl    = document.getElementById('countdown-number')!;
+      countdownEl.hidden = false;
+      document.getElementById('btn-start-rec')!.setAttribute('hidden', '');
+      document.getElementById('btn-cancel-rec')!.removeAttribute('hidden');
+
+      let count = 5;
+      numberEl.textContent = String(count);
+      const tick = () => {
+        count--;
+        if (count <= 0) { countdownEl.hidden = true; startActualRecording(); return; }
+        numberEl.textContent = String(count);
+        countdownTimeout = window.setTimeout(tick, 1000);
+      };
+      countdownTimeout = window.setTimeout(tick, 1000);
+    } catch (err: any) {
+      setStatus('status-rec', err.message, true);
+    }
+  });
+
+  function startActualRecording() {
+    if (!mediaStream) return;
+    recordedChunks = [];
+    const outFormat = (document.getElementById('rec-format') as HTMLSelectElement).value;
+    const mimeType  = outFormat === 'webm' ? 'video/webm;codecs=vp9' : 'video/webm';
+    mediaRecorder = new MediaRecorder(mediaStream, { mimeType: MediaRecorder.isTypeSupported(mimeType) ? mimeType : '' });
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = () => saveRecording();
+    mediaRecorder.start(250);
+
+    document.getElementById('btn-cancel-rec')!.setAttribute('hidden', '');
+    document.getElementById('btn-stop-rec')!.removeAttribute('hidden');
+    document.getElementById('rec-indicator')!.hidden = false;
+    startRecTimer();
+  }
+
+  document.getElementById('btn-stop-rec')!.addEventListener('click', () => {
+    mediaRecorder?.stop();
+    stopRecTimer();
+    mediaStream?.getTracks().forEach(t => t.stop());
+    document.getElementById('rec-indicator')!.hidden = true;
+    document.getElementById('btn-stop-rec')!.setAttribute('hidden', '');
+    document.getElementById('btn-start-rec')!.removeAttribute('hidden');
+    document.getElementById('rec-preview-video')!.setAttribute('hidden', '');
+    document.getElementById('rec-idle')!.hidden = false;
+    document.getElementById('pip-overlay')!.hidden = true;
+  });
+
+  document.getElementById('btn-cancel-rec')!.addEventListener('click', () => {
+    if (countdownTimeout) clearTimeout(countdownTimeout);
+    mediaStream?.getTracks().forEach(t => t.stop());
+    document.getElementById('countdown-overlay')!.hidden = true;
+    document.getElementById('btn-cancel-rec')!.setAttribute('hidden', '');
+    document.getElementById('btn-start-rec')!.removeAttribute('hidden');
+    document.getElementById('rec-preview-video')!.setAttribute('hidden', '');
+    document.getElementById('rec-idle')!.hidden = false;
+  });
+
+  function saveRecording() {
+    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+    const now  = new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
+    const name = `recording_${now}.webm`;
+    const url  = URL.createObjectURL(blob);
+
+    document.getElementById('recordings-section')!.hidden = false;
+    const list = document.getElementById('recordings-list')!;
+    const item = document.createElement('div');
+    item.className = 'recording-item';
+    item.innerHTML = `
+      <div class="recording-item-info">
+        <div class="recording-item-name">${name}</div>
+        <div class="recording-item-meta">${fmt(blob.size)} · ${formatTime(recSeconds)}</div>
+      </div>
+      <div class="recording-item-actions">
+        <button class="btn-outline btn-sm" data-action="preview">Preview</button>
+        <button class="btn-dl" data-action="download">Download</button>
+      </div>`;
+    item.querySelector('[data-action=download]')!.addEventListener('click', () =>
+      Object.assign(document.createElement('a'), { href: url, download: name }).click());
+    item.querySelector('[data-action=preview]')!.addEventListener('click', () =>
+      window.open(url, '_blank'));
+    list.prepend(item);
+  }
+</script>

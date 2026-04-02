@@ -1,0 +1,188 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import '../../../styles/pdf-shared.css';
+---
+
+<Layout title="PDF — Extract Text" back>
+  <div class="tool-page">
+
+    <div class="page-header">
+      <div class="page-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      </div>
+      <div>
+        <h1>Extract Text</h1>
+        <p>OCR selected pages and copy the extracted text.</p>
+      </div>
+    </div>
+
+    <div class="dropzone" id="dz-pdf">
+      <div class="dz-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <p><strong>Drop a PDF here</strong> or <label>browse<input type="file" id="pdf-input" accept=".pdf" /></label></p>
+      <small>PDF files only</small>
+    </div>
+
+    <div id="doc-view" hidden>
+      <div class="doc-bar">
+        <div class="doc-bar-left">
+          <div class="file-chip-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <div>
+            <div class="doc-name" id="doc-name"></div>
+            <div class="doc-meta" id="doc-meta"></div>
+          </div>
+        </div>
+        <button class="btn-outline btn-sm" id="btn-change-pdf">Change file</button>
+      </div>
+
+      <div class="thumb-toolbar">
+        <div class="thumb-toolbar-left">
+          <button class="btn-ghost-sm" id="btn-select-all">Select all</button>
+          <button class="btn-ghost-sm" id="btn-select-none">Deselect all</button>
+        </div>
+        <span class="selection-count" id="selection-count"></span>
+      </div>
+
+      <div class="thumb-loading" id="thumb-loading" hidden>
+        <span class="spinner"></span> Rendering pages…
+      </div>
+      <div class="page-grid" id="page-grid"></div>
+      <span class="status-msg" id="status-load"></span>
+
+      <!-- OCR options -->
+      <div class="options-box">
+        <h3>OCR options</h3>
+        <div class="opt-grid">
+          <div class="opt-group">
+            <label for="ocr-lang">Document language</label>
+            <select id="ocr-lang">
+              <option value="eng">English</option>
+              <option value="jpn">Japanese</option>
+              <option value="chi_sim">Chinese (Simplified)</option>
+              <option value="spa">Spanish</option>
+              <option value="fra">French</option>
+              <option value="ara">Arabic</option>
+              <option value="por">Portuguese</option>
+              <option value="rus">Russian</option>
+              <option value="deu">German</option>
+              <option value="kor">Korean</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="action-bar">
+        <button class="btn-primary" id="btn-ocr">Extract text from selected pages</button>
+        <span class="status-msg" id="status-ocr"></span>
+      </div>
+      <div class="output-section" hidden id="out-ocr">
+        <div class="ocr-results" id="ocr-results"></div>
+      </div>
+    </div>
+
+  </div>
+</Layout>
+
+<script>
+  import {
+    loadPDF, setupPDFDropzone, setupChangePDF, setupSelectAllNone,
+    setStatus, makeOutputItem, pdfState, getTesseract,
+  } from '../../../lib/pdf-shared';
+
+  setupPDFDropzone();
+  setupChangePDF();
+  setupSelectAllNone();
+
+  document.getElementById('btn-ocr')!.addEventListener('click', async () => {
+    if (!pdfState.pdfDoc || pdfState.selectedPages.size === 0) {
+      setStatus('status-ocr', pdfState.selectedPages.size === 0 ? 'No pages selected.' : 'No PDF loaded.', true);
+      return;
+    }
+
+    const btn = document.getElementById('btn-ocr') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Starting…';
+    setStatus('status-ocr', '');
+
+    const lang  = (document.getElementById('ocr-lang') as HTMLSelectElement).value;
+    const pages = Array.from(pdfState.selectedPages).sort((a: number, b: number) => a - b);
+
+    const resultsEl = document.getElementById('ocr-results')!;
+    resultsEl.innerHTML = '';
+    document.getElementById('out-ocr')!.hidden = false;
+
+    type RowRefs = { canvas: HTMLCanvasElement; textarea: HTMLTextAreaElement; statusEl: HTMLElement; copyBtn: HTMLButtonElement };
+    const rows: RowRefs[] = [];
+    for (const pageNum of pages) {
+      const row = document.createElement('div');
+      row.className = 'ocr-row';
+      row.innerHTML = `
+        <div class="ocr-row-thumb" title="Click to expand / collapse">
+          <canvas class="ocr-row-canvas"></canvas>
+          <span class="ocr-row-label">Page ${pageNum}</span>
+        </div>
+        <div class="ocr-row-body">
+          <div class="ocr-row-header">
+            <span class="ocr-row-status">Waiting…</span>
+            <button class="btn-outline btn-sm" disabled>Copy</button>
+          </div>
+          <textarea class="text-output ocr-row-textarea" readonly rows="8" placeholder="Text will appear here…"></textarea>
+        </div>`;
+      resultsEl.appendChild(row);
+      row.querySelector<HTMLElement>('.ocr-row-thumb')!
+        .addEventListener('click', e => (e.currentTarget as HTMLElement).classList.toggle('expanded'));
+      rows.push({
+        canvas:   row.querySelector<HTMLCanvasElement>('.ocr-row-canvas')!,
+        textarea: row.querySelector<HTMLTextAreaElement>('.ocr-row-textarea')!,
+        statusEl: row.querySelector<HTMLElement>('.ocr-row-status')!,
+        copyBtn:  row.querySelector<HTMLButtonElement>('.btn-outline')!,
+      });
+    }
+
+    try {
+      const { createWorker } = await getTesseract();
+      const worker = await createWorker(lang, 1, {
+        workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js',
+        langPath:   'https://tessdata.projectnaptha.com/4.0.0',
+        corePath:   'https://cdn.jsdelivr.net/npm/tesseract.js-core@5/tesseract-core-simd-lstm.wasm.js',
+        logger: (m: any) => {
+          if (m.status && m.status !== 'recognizing text') {
+            const pct = m.progress > 0 && m.progress < 1 ? ` ${Math.round(m.progress * 100)}%` : '';
+            setStatus('status-ocr', m.status + pct);
+          }
+        },
+      });
+
+      const SCALE = 3;
+      for (let i = 0; i < pages.length; i++) {
+        const { canvas, textarea, statusEl, copyBtn } = rows[i];
+        setStatus('status-ocr', `Processing page ${i + 1} of ${pages.length}…`);
+        statusEl.textContent = 'Rendering…';
+
+        const page = await pdfState.pdfDoc.getPage(pages[i]);
+        const vp   = page.getViewport({ scale: SCALE });
+        canvas.width  = vp.width;
+        canvas.height = vp.height;
+        await page.render({ canvasContext: canvas.getContext('2d')!, viewport: vp }).promise;
+
+        statusEl.textContent = 'Recognizing…';
+        const { data: { text } } = await worker.recognize(canvas);
+        const trimmed = text.trim();
+        textarea.value = trimmed;
+        statusEl.textContent = trimmed ? `${trimmed.split(/\s+/).length} words` : 'No text found';
+        copyBtn.disabled = false;
+        copyBtn.addEventListener('click', () => navigator.clipboard.writeText(textarea.value));
+      }
+
+      await worker.terminate();
+      setStatus('status-ocr', `Done — ${pages.length} page${pages.length === 1 ? '' : 's'} processed.`);
+    } catch (err: any) {
+      setStatus('status-ocr', err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Extract text from selected pages';
+    }
+  });
+</script>
