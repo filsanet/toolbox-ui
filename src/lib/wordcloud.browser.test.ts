@@ -40,14 +40,13 @@ describe('tokenizeJapanese (Intl.Segmenter)', () => {
     expect(words).not.toContain('です');
   });
 
-  it('includes meaningful single-kanji words', () => {
-    // Single-kanji content words must NOT be dropped (no min-length filter).
-    // Use newline-separated input so the segmenter treats each as a distinct token.
-    const result = tokenizeJapanese('山\n山\n川\n川\n川');
+  it('filters single-kanji tokens (length < 2)', () => {
+    // Single-kanji tokens are filtered out; multi-kanji words are kept.
+    const result = tokenizeJapanese('東京\n東京\n山\n山\n川');
     const words = result.map(([w]) => w);
-    expect(words).toContain('山');
-    expect(words).toContain('川');
-    expect(result.find(([w]) => w === '川')?.[1]).toBe(3);
+    expect(words).toContain('東京');
+    expect(words).not.toContain('山'); // single kanji — filtered
+    expect(words).not.toContain('川'); // single kanji — filtered
   });
 
   it('respects extra stopwords parameter', () => {

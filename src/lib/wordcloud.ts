@@ -77,6 +77,7 @@ export function tokenizeJapanese(text: string, extraStops: Set<string> = new Set
   const segmenter = new Intl.Segmenter('ja', { granularity: 'word' });
   for (const { segment, isWordLike } of segmenter.segment(text)) {
     if (!isWordLike) continue;
+    if (segment.length < 2) continue;
     if (JA_STOPS.has(segment) || extraStops.has(segment)) continue;
     freq[segment] = (freq[segment] ?? 0) + 1;
   }
