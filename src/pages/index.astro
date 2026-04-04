@@ -1,0 +1,263 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const groups = [
+  {
+    label: 'PDF Tools',
+    tools: [
+      {
+        href: '/pdf/ocr',
+        title: 'Extract Text',
+        description: 'OCR selected pages with language detection. Outputs copyable text next to each page thumbnail.',
+        tags: ['OCR', 'Tesseract', 'Multi-language'],
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>`,
+      },
+      {
+        href: '/pdf/save-pages',
+        title: 'Save Pages',
+        description: 'Select individual pages from a PDF and export them as a new PDF file.',
+        tags: ['PDF', 'Select Pages', 'Export'],
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6M9 15l3 3 3-3"/></svg>`,
+      },
+      {
+        href: '/pdf/split',
+        title: 'Split PDF',
+        description: 'Split a PDF into individual pages or defined page ranges.',
+        tags: ['PDF', 'Split', 'Page Ranges'],
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/></svg>`,
+      },
+      {
+        href: '/pdf/merge',
+        title: 'Merge PDFs',
+        description: 'Combine multiple PDF files into one. Drag to reorder before merging.',
+        tags: ['PDF', 'Merge', 'Combine'],
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>`,
+      },
+    ],
+  },
+  {
+    label: 'Video Tools',
+    tools: [
+      {
+        href: '/video/record',
+        title: 'Record Video',
+        description: 'Capture camera, screen, or both with a 5-second countdown and PiP overlay.',
+        tags: ['Record', 'Screen', 'Camera', 'PiP'],
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>`,
+      },
+      {
+        href: '/video/edit',
+        title: 'Trim Video',
+        description: 'Trim a video clip to a start and end time, then export as MP4, WebM, or MOV.',
+        tags: ['Trim', 'ffmpeg', 'Export'],
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M17.5 2.5a2.121 2.121 0 0 1 3 3L12 14l-4 1 1-4 8.5-8.5z"/></svg>`,
+      },
+      {
+        href: '/video/convert',
+        title: 'Convert Video',
+        description: 'Convert video files between MP4 (H.264), WebM (VP9), and MOV formats.',
+        tags: ['MP4', 'WebM', 'MOV', 'Convert'],
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+      },
+    ],
+  },
+  {
+    label: 'Audio Tools',
+    tools: [
+      {
+        href: '/audio/record',
+        title: 'Record Audio',
+        description: 'Record from microphone or system audio with a live waveform visualizer.',
+        tags: ['Record', 'Microphone', 'Waveform'],
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3M8 22h8"/></svg>`,
+      },
+      {
+        href: '/audio/edit',
+        title: 'Trim Audio',
+        description: 'Trim clips, remove dead air between sentences, or combine multiple tracks.',
+        tags: ['Trim', 'Remove Dead Air', 'Combine'],
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M17.5 2.5a2.121 2.121 0 0 1 3 3L12 14l-4 1 1-4 8.5-8.5z"/></svg>`,
+      },
+      {
+        href: '/audio/convert',
+        title: 'Convert Audio',
+        description: 'Convert audio files between MP3, WAV, AAC, FLAC, OGG, and Opus formats.',
+        tags: ['MP3', 'WAV', 'FLAC', 'Convert'],
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+      },
+    ],
+  },
+  {
+    label: 'Text Tools',
+    tools: [
+      {
+        href: '/wordcloud',
+        title: 'Word Cloud',
+        description: 'Generate word clouds from English or Japanese text with stopword filtering.',
+        tags: ['English', 'Japanese', '日本語', 'Export PNG'],
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+      },
+    ],
+  },
+];
+---
+
+<Layout title="Home">
+  <section class="hero">
+    <div class="hero-inner">
+      <h1>In-browser toolbox</h1>
+      <p>Process files privately — everything runs locally, nothing leaves your device.</p>
+    </div>
+  </section>
+
+  <section class="tools-section">
+    {groups.map(group => (
+      <div class="tool-group">
+        <h2 class="group-label">{group.label}</h2>
+        <div class="grid">
+          {group.tools.map(tool => (
+            <a href={`${base}${tool.href}`} class="card">
+              <div class="card-top">
+                <div class="card-icon" set:html={tool.icon} />
+                <span class="card-arrow" aria-hidden="true">→</span>
+              </div>
+              <h3 class="card-title">{tool.title}</h3>
+              <p class="card-desc">{tool.description}</p>
+              <div class="card-tags">
+                {tool.tags.map(tag => <span class="tag">{tag}</span>)}
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    ))}
+  </section>
+</Layout>
+
+<style>
+  .hero {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .hero-inner {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    padding: 64px 24px 48px;
+  }
+  .hero-inner h1 {
+    font-size: clamp(1.9rem, 4vw, 2.6rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 12px;
+  }
+  .hero-inner p {
+    font-size: 1rem;
+    color: var(--muted);
+    max-width: 440px;
+  }
+
+  .tools-section {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+
+  .tool-group { display: flex; flex-direction: column; gap: 14px; }
+
+  .group-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    transition: box-shadow .2s, border-color .2s, transform .15s;
+  }
+  .card:hover {
+    box-shadow: var(--shadow);
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .card-icon {
+    width: 36px; height: 36px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    transition: background .2s, color .2s, border-color .2s;
+  }
+  .card-icon :global(svg) { width: 18px; height: 18px; }
+  .card:hover .card-icon {
+    background: var(--accent-faint);
+    color: var(--accent);
+    border-color: transparent;
+  }
+
+  .card-arrow {
+    font-size: 1rem;
+    color: var(--border);
+    transition: color .2s, transform .2s;
+    line-height: 36px;
+  }
+  .card:hover .card-arrow { color: var(--accent); transform: translateX(4px); }
+
+  .card-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .card-desc {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.5;
+    flex: 1;
+  }
+
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 4px;
+  }
+  .tag {
+    font-size: 0.7rem;
+    font-weight: 500;
+    padding: 2px 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    color: var(--muted);
+  }
+</style>

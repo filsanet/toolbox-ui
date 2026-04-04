@@ -1,65 +1,76 @@
-# Qwik City App ⚡️
+# Toolbox UI
 
-- [Qwik Docs](https://qwik.dev/)
-- [Discord](https://qwik.dev/chat)
-- [Qwik GitHub](https://github.com/QwikDev/qwik)
-- [@QwikDev](https://twitter.com/QwikDev)
-- [Vite](https://vitejs.dev/)
+A collection of mostly in-browser tools.
 
----
+## PDF Tools
 
-## Project Structure
+When a PDF is uploaded, the pages appear as thumbnails in a grid. Each thumbnail has a checkbox to select it for processing.
 
-This project is using Qwik with [QwikCity](https://qwik.dev/qwikcity/overview/). QwikCity is just an extra set of tools on top of Qwik to make it easier to build a full site, including directory-based routing, layouts, and more.
+* pdf/ocr - Extract text from a PDF using OCR
+* pdf/save-pages - Save selected pages of a PDF
+* pdf/split - Split a PDF into multiple PDFs
+* pdf/merge - Merge multiple PDFs into one PDF
+* pdf/compress - Compress a PDF
 
-Inside your project, you'll see the following directory structure:
+## Video Tools
 
+* video/record - Video recorder, including screen recording.
+  * Video Settings should include  resolution - SD, HF, or ultra HD
+  * have a 5 second countdown before recording starts
+  * Video layout for screen recording should include options for picture in picture, or tiled, with the camera feed being overlayed on the screen recording.
+* video/edit - Video editor - using ffmpeg in the browser, allows to trim
+
+## Audio Tools
+
+* audio/record - Audio recorder
+  * Audio recorder should record from microphone, or capture system audio
+  * have a 5 second countdown before recording starts
+
+* audio/edit - Audio editor - trim, removing dead air. combine two tracks.
+* audio/convert - convert between different audio formats.
+
+## Wordcloud Tools
+
+* wordcloud/ - Wordcloud generator - should support Japanese and English, and do word segmentation for Japanese. Should also have stopword lists for english and Japanese.
+
+
+## Astro Info
+
+Created with Astro Starter Kit: Minimal
+
+```sh
+npm create astro@latest -- --template minimal
 ```
+
+### Project Structure
+
+Inside of your Astro project, you'll see the following folders and files:
+
+```text
+/
 ├── public/
-│   └── ...
-└── src/
-    ├── components/
-    │   └── ...
-    └── routes/
-        └── ...
+├── src/
+│   └── pages/
+│       └── index.astro
+└── package.json
 ```
 
-- `src/routes`: Provides the directory-based routing, which can include a hierarchy of `layout.tsx` layout files, and an `index.tsx` file as the page. Additionally, `index.ts` files are endpoints. Please see the [routing docs](https://qwik.dev/qwikcity/routing/overview/) for more info.
+Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
 
-- `src/components`: Recommended directory for components.
+There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
 
-- `public`: Any static assets, like images, can be placed in the public directory. Please see the [Vite public directory](https://vitejs.dev/guide/assets.html#the-public-directory) for more info.
+Any static assets, like images, can be placed in the `public/` directory.
 
-## Add Integrations and deployment
+### Commands
 
-Use the `pnpm qwik add` command to add additional integrations. Some examples of integrations includes: Cloudflare, Netlify or Express Server, and the [Static Site Generator (SSG)](https://qwik.dev/qwikcity/guides/static-site-generation/).
+All commands are run from the root of the project, from a terminal:
 
-```shell
-pnpm qwik add # or `pnpm qwik add`
-```
+| Command                   | Action                                           |
+| :------------------------ | :----------------------------------------------- |
+| `npm install`             | Installs dependencies                            |
+| `npm run dev`             | Starts local dev server at `localhost:4321`      |
+| `npm run build`           | Build your production site to `./dist/`          |
+| `npm run preview`         | Preview your build locally, before deploying     |
+| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
+| `npm run astro -- --help` | Get help using the Astro CLI                     |
 
-## Development
-
-Development mode uses [Vite's development server](https://vitejs.dev/). The `dev` command will server-side render (SSR) the output during development.
-
-```shell
-npm start # or `pnpm start`
-```
-
-> Note: during dev mode, Vite may request a significant number of `.js` files. This does not represent a Qwik production build.
-
-## Preview
-
-The preview command will create a production build of the client modules, a production build of `src/entry.preview.tsx`, and run a local server. The preview server is only for convenience to preview a production build locally and should not be used as a production server.
-
-```shell
-pnpm preview # or `pnpm preview`
-```
-
-## Production
-
-The production build will generate client and server modules by running both client and server build commands. The build command will use Typescript to run a type check on the source code.
-
-```shell
-pnpm build # or `pnpm build`
-```

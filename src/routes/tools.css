@@ -1,7 +1,0 @@
-article {
-    background-color: var(--bg-color);
-    padding: 20px;
-    border-radius: 8px;
-    box-shadow: 1px 1px 5px rgba(0,0,0,0.05);
-    margin: 10px;
-  }

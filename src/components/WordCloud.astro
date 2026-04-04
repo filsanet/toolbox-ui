@@ -1,0 +1,418 @@
+---
+---
+
+<div class="tool-page">
+
+  <div class="page-header">
+    <div class="page-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </div>
+    <div>
+      <h1>Word Cloud</h1>
+      <p>Generate word clouds from English or Japanese text with language-aware segmentation.</p>
+    </div>
+  </div>
+
+  <div class="wc-layout">
+
+    <!-- ── Left: input + options ── -->
+    <div class="wc-left">
+
+      <div class="lang-selector">
+        <button class="lang-btn active" data-lang="en">English</button>
+        <button class="lang-btn" data-lang="ja">日本語</button>
+        <button class="lang-btn" data-lang="auto">Auto-detect</button>
+      </div>
+
+      <div class="section-card">
+        <label class="section-title" for="wc-text">Input text</label>
+        <textarea id="wc-text" rows="10" placeholder="Paste your text here…"></textarea>
+        <div class="word-count"><span id="wc-word-count">0</span> words</div>
+      </div>
+
+      <div class="jp-notice" id="jp-notice" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Japanese mode uses the browser's built-in <strong>Intl.Segmenter</strong> for word segmentation — no extra downloads needed.
+      </div>
+
+      <div class="section-card">
+        <p class="section-title">Options</p>
+        <div class="opt-grid">
+          <div class="opt-group">
+            <label for="wc-max-words">Max words</label>
+            <input type="number" id="wc-max-words" value="100" min="10" max="500" />
+          </div>
+          <div class="opt-group">
+            <label for="wc-scheme">Color scheme</label>
+            <select id="wc-scheme">
+              <option value="monochrome">Monochrome</option>
+              <option value="warm" selected>Warm</option>
+              <option value="cool">Cool</option>
+              <option value="accent">Accent only</option>
+              <option value="random">Random</option>
+            </select>
+          </div>
+          <div class="opt-group">
+            <label for="wc-min-size">Min font size</label>
+            <input type="number" id="wc-min-size" value="12" min="8" max="40" />
+          </div>
+          <div class="opt-group">
+            <label for="wc-max-size">Max font size</label>
+            <input type="number" id="wc-max-size" value="80" min="20" max="200" />
+          </div>
+          <div class="opt-group">
+            <label for="wc-bg">Background</label>
+            <select id="wc-bg">
+              <option value="#ffffff">White</option>
+              <option value="#111111">Dark</option>
+              <option value="#f8f8f8">Off-white</option>
+            </select>
+          </div>
+          <div class="opt-group">
+            <label for="wc-rotate">Word rotation</label>
+            <select id="wc-rotate">
+              <option value="none">Horizontal only</option>
+              <option value="mixed" selected>Mixed</option>
+              <option value="vertical">Vertical only</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="stopwords-section">
+          <div class="stopwords-header">
+            <span>Custom stopwords</span>
+            <span class="stopwords-hint" id="stopwords-hint">English stopwords active</span>
+          </div>
+          <input type="text" id="wc-stopwords" placeholder="Additional words to exclude, comma-separated" />
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button class="btn-primary" id="btn-generate">Generate</button>
+        <button class="btn-outline" id="btn-wc-clear">Clear</button>
+        <span class="status-msg" id="status-wc"></span>
+      </div>
+
+    </div>
+
+    <!-- ── Right: canvas output ── -->
+    <div class="wc-right">
+      <div class="canvas-wrap" id="canvas-wrap">
+        <div class="canvas-placeholder" id="canvas-placeholder">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <p>Your word cloud will appear here</p>
+        </div>
+        <canvas id="wc-canvas" hidden></canvas>
+      </div>
+      <div class="canvas-actions" id="canvas-actions" hidden>
+        <button class="btn-outline" id="btn-dl-png">Download PNG</button>
+      </div>
+
+      <div class="debug-section" id="debug-section" hidden>
+        <button class="debug-toggle" id="btn-debug-toggle" aria-expanded="false">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          Tokenizer output
+        </button>
+        <textarea class="debug-output" id="debug-output" readonly hidden></textarea>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  import {
+    tokenize, scaleWordList, getSchemeColor, fontFamilyFor, detectLanguage,
+  } from '../lib/wordcloud';
+  import { setStatus } from '../lib/utils';
+
+  // ── wordcloud2.js CDN loader ───────────────────────────────────────────────
+
+  let WordCloud: any = null;
+  async function getWordCloud() {
+    if (!WordCloud) {
+      await new Promise<void>((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/wordcloud@1.2.2/src/wordcloud2.js';
+        s.onload = () => { WordCloud = (window as any).WordCloud; resolve(); };
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    return WordCloud;
+  }
+
+  // ── Language state ────────────────────────────────────────────────────────
+
+  let currentLang: 'en' | 'ja' | 'auto' = 'en';
+
+  document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentLang = btn.dataset.lang as 'en' | 'ja' | 'auto';
+      document.getElementById('jp-notice')!.hidden = currentLang !== 'ja';
+      document.getElementById('stopwords-hint')!.textContent =
+        currentLang === 'ja' ? 'Japanese stopwords active' : 'English stopwords active';
+      updateWordCount();
+    });
+  });
+
+  // ── Word count ────────────────────────────────────────────────────────────
+
+  const textarea = document.getElementById('wc-text') as HTMLTextAreaElement;
+  const countEl  = document.getElementById('wc-word-count')!;
+
+  function updateWordCount() {
+    const text = textarea.value.trim();
+    if (!text) { countEl.textContent = '0'; return; }
+    const lang = currentLang === 'auto' ? detectLanguage(text) : currentLang;
+    if (lang === 'ja') {
+      countEl.textContent = String(text.replace(/\s/g, '').length) + ' chars';
+    } else {
+      countEl.textContent = String(text.match(/\S+/g)?.length ?? 0);
+    }
+  }
+  textarea.addEventListener('input', updateWordCount);
+
+  // ── Generate ──────────────────────────────────────────────────────────────
+
+  document.getElementById('btn-generate')!.addEventListener('click', async () => {
+    const text = textarea.value.trim();
+    if (!text) { setStatus('status-wc', 'Please enter some text.', true); return; }
+
+    const btn = document.getElementById('btn-generate') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Generating…';
+    setStatus('status-wc', '');
+
+    try {
+      const maxWords = parseInt((document.getElementById('wc-max-words') as HTMLInputElement).value) || 100;
+      const scheme   = (document.getElementById('wc-scheme') as HTMLSelectElement).value;
+      const minSize  = parseInt((document.getElementById('wc-min-size') as HTMLInputElement).value) || 12;
+      const maxSize  = parseInt((document.getElementById('wc-max-size') as HTMLInputElement).value) || 80;
+      const bgColor  = (document.getElementById('wc-bg') as HTMLSelectElement).value;
+      const rotation = (document.getElementById('wc-rotate') as HTMLSelectElement).value;
+
+      const extraStops = new Set(
+        (document.getElementById('wc-stopwords') as HTMLInputElement).value
+          .split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
+      );
+
+      const freq  = tokenize(text, currentLang, extraStops);
+      const words = scaleWordList(freq, maxWords, minSize, maxSize);
+
+      // Populate debug output
+      const debugOut = document.getElementById('debug-output') as HTMLTextAreaElement;
+      debugOut.value = freq.length
+        ? freq.map(([w, n]) => `${w}: ${n}`).join('\n')
+        : '(no words found)';
+      document.getElementById('debug-section')!.hidden = false;
+
+      if (words.length === 0) {
+        setStatus('status-wc', 'Not enough unique words found.', true);
+        return;
+      }
+
+      const wc = await getWordCloud();
+      setStatus('status-wc', '');
+
+      const canvas = document.getElementById('wc-canvas') as HTMLCanvasElement;
+      const wrap   = document.getElementById('canvas-wrap')!;
+      canvas.width  = wrap.clientWidth  * devicePixelRatio;
+      canvas.height = wrap.clientHeight * devicePixelRatio;
+      canvas.style.width  = '100%';
+      canvas.style.height = '100%';
+
+      const resolvedLang = currentLang === 'auto' ? detectLanguage(text) : currentLang;
+
+      wc(canvas, {
+        list:            words,
+        gridSize:        Math.round(8 * devicePixelRatio),
+        weightFactor:    devicePixelRatio,
+        color:           () => getSchemeColor(scheme),
+        rotateRatio:     rotation === 'none' ? 0 : rotation === 'vertical' ? 1 : 0.3,
+        rotationSteps:   2,
+        backgroundColor: bgColor,
+        fontFamily:      fontFamilyFor(resolvedLang),
+        minSize:         minSize * devicePixelRatio,
+        drawOutOfBound:  false,
+        shrinkToFit:     true,
+      });
+
+      document.getElementById('canvas-placeholder')!.hidden = true;
+      canvas.hidden = false;
+      document.getElementById('canvas-actions')!.hidden = false;
+      setStatus('status-wc', `${words.length} words rendered.`);
+    } catch (err: any) {
+      setStatus('status-wc', err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Generate';
+    }
+  });
+
+  // ── Clear ─────────────────────────────────────────────────────────────────
+
+  document.getElementById('btn-wc-clear')!.addEventListener('click', () => {
+    textarea.value = '';
+    updateWordCount();
+    const canvas = document.getElementById('wc-canvas') as HTMLCanvasElement;
+    canvas.hidden = true;
+    document.getElementById('canvas-placeholder')!.hidden = false;
+    document.getElementById('canvas-actions')!.hidden = true;
+    setStatus('status-wc', '');
+  });
+
+  // ── Download PNG ──────────────────────────────────────────────────────────
+
+  document.getElementById('btn-dl-png')!.addEventListener('click', () => {
+    const canvas = document.getElementById('wc-canvas') as HTMLCanvasElement;
+    const a = Object.assign(document.createElement('a'), {
+      href: canvas.toDataURL('image/png'),
+      download: 'wordcloud.png',
+    });
+    a.click();
+  });
+
+  // ── Debug toggle ──────────────────────────────────────────────────────────
+
+  document.getElementById('btn-debug-toggle')!.addEventListener('click', () => {
+    const btn = document.getElementById('btn-debug-toggle') as HTMLButtonElement;
+    const out = document.getElementById('debug-output') as HTMLTextAreaElement;
+    const expanded = btn.getAttribute('aria-expanded') === 'true';
+    btn.setAttribute('aria-expanded', String(!expanded));
+    out.hidden = expanded;
+  });
+
+  // ── Pre-populate from OCR ─────────────────────────────────────────────────
+
+  const ocrText = sessionStorage.getItem('ocr-text');
+  if (ocrText) {
+    textarea.value = ocrText;
+    sessionStorage.removeItem('ocr-text');
+    updateWordCount();
+  }
+</script>
+
+<style>
+  .wc-layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 820px) { .wc-layout { grid-template-columns: 1fr; } }
+
+  .lang-selector { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .lang-btn {
+    padding: 6px 14px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 100px;
+    font-size: 0.82rem; font-weight: 500;
+    color: var(--muted);
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .lang-btn:hover { color: var(--text); }
+  .lang-btn.active { background: var(--accent-faint); border-color: var(--accent); color: var(--accent); }
+
+  .jp-notice {
+    display: flex; align-items: flex-start; gap: 7px;
+    padding: 9px 12px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: var(--r);
+    font-size: 0.8rem;
+    color: #92400e;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+
+  .section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    display: block;
+    font-size: 0.72rem; font-weight: 700;
+    letter-spacing: .06em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 8px;
+  }
+
+  textarea#wc-text {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    font-size: 0.875rem; line-height: 1.6;
+    color: var(--text); resize: vertical; outline: none;
+    transition: border-color .15s;
+  }
+  textarea#wc-text:focus { border-color: var(--accent); }
+
+  .word-count { margin-top: 5px; font-size: 0.75rem; color: var(--muted); text-align: right; }
+
+  .stopwords-section { margin-top: 14px; display: flex; flex-direction: column; gap: 5px; }
+  .stopwords-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.78rem; font-weight: 500; color: var(--muted);
+  }
+  .stopwords-hint { font-size: 0.72rem; color: var(--accent); }
+  .stopwords-section input {
+    padding: 7px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    font-size: 0.875rem; outline: none;
+    transition: border-color .15s;
+  }
+  .stopwords-section input:focus { border-color: var(--accent); }
+
+  .canvas-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    aspect-ratio: 4/3;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #wc-canvas { width: 100%; height: 100%; display: block; }
+  .canvas-placeholder {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    color: var(--border); padding: 40px; text-align: center;
+  }
+  .canvas-placeholder svg { width: 52px; height: 52px; }
+  .canvas-placeholder p { font-size: 0.875rem; color: var(--muted); }
+  .canvas-actions { display: flex; gap: 8px; margin-top: 10px; }
+
+  .debug-section { margin-top: 10px; }
+  .debug-toggle {
+    display: flex; align-items: center; gap: 5px;
+    background: none; border: none; padding: 0;
+    font-size: 0.75rem; color: var(--muted);
+    cursor: pointer; transition: color .15s;
+  }
+  .debug-toggle:hover { color: var(--text); }
+  .debug-toggle svg { transition: transform .2s; }
+  .debug-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .debug-output {
+    margin-top: 6px;
+    width: 100%;
+    height: 160px;
+    padding: 8px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    font-family: monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    resize: vertical;
+    outline: none;
+  }
+</style>
