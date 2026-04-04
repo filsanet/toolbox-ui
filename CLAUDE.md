@@ -7,3 +7,14 @@
 - No sycophantic openers or closing fluff.
 - Keep solutions simple and direct.
 - User instructions always override this file.
+
+## Code Guidelines
+
+- Adopt the "Thin page, Thick component" philosophy.
+  - Keep src/pages/*.astro files very light. 
+  - Move UI rendering, CSS, props, and interactivity into src/components.
+- Move Logic to src/lib or src/tools
+- Use Content Collections for data
+- Implement Component-level testing (astro-component-check)
+- Structure for E2E tests with Playwright
+- Test data-driven pages
