@@ -1,0 +1,77 @@
+---
+interface Props {
+  id: string;
+  accept: string;
+  label: string;
+  hint?: string;
+  small?: boolean;
+}
+const { id, accept, label, hint, small } = Astro.props;
+const chipId = `${id}-chip`;
+---
+
+<div
+  class:list={['dropzone', small && 'dropzone-sm']}
+  id={id}
+  data-dropzone
+  data-chip-id={chipId}
+>
+  <div class:list={['dz-icon', small && 'dz-icon-sm']}>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="17 8 12 3 7 8"/>
+      <line x1="12" y1="3" x2="12" y2="15"/>
+    </svg>
+  </div>
+  <p><strong set:html={label} /> or <label>browse<input type="file" accept={accept} /></label></p>
+  {hint && <small>{hint}</small>}
+</div>
+
+<div class="file-chip" id={chipId} hidden>
+  <div class="file-chip-icon"><slot name="chip-icon" /></div>
+  <div class="file-chip-info">
+    <div class="file-chip-name"></div>
+    <div class="file-chip-meta"></div>
+  </div>
+  <button class="file-chip-remove" aria-label="Remove">×</button>
+</div>
+
+<script>
+  import { fmt } from '../lib/utils';
+
+  // Runs once per page; initialises every FileDropzone instance present.
+  document.querySelectorAll<HTMLElement>('[data-dropzone]').forEach(dz => {
+    const chipId = dz.dataset.chipId!;
+    const chip   = document.getElementById(chipId)!;
+    const input  = dz.querySelector('input[type=file]') as HTMLInputElement;
+
+    dz.addEventListener('click', e => {
+      if (!(e.target as HTMLElement).closest('label')) input.click();
+    });
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+    dz.addEventListener('dragleave', e => {
+      if (!dz.contains(e.relatedTarget as Node)) dz.classList.remove('over');
+    });
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      dz.classList.remove('over');
+      if (e.dataTransfer?.files[0]) pick(e.dataTransfer.files[0]);
+    });
+    input.addEventListener('change', () => { if (input.files?.[0]) pick(input.files[0]); });
+
+    function pick(file: File) {
+      dz.hidden = true;
+      chip.hidden = false;
+      chip.querySelector<HTMLElement>('.file-chip-name')!.textContent = file.name;
+      chip.querySelector<HTMLElement>('.file-chip-meta')!.textContent = fmt(file.size);
+      dz.dispatchEvent(new CustomEvent('dropzone:change', { detail: { file }, bubbles: true }));
+    }
+
+    chip.querySelector('.file-chip-remove')!.addEventListener('click', () => {
+      chip.hidden = true;
+      dz.hidden = false;
+      input.value = '';
+      dz.dispatchEvent(new CustomEvent('dropzone:clear', { bubbles: true }));
+    });
+  });
+</script>

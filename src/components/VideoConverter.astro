@@ -1,4 +1,5 @@
 ---
+import FileDropzone from './FileDropzone.astro';
 ---
 
 <div class="tool-page">
@@ -13,21 +14,9 @@
     </div>
   </div>
 
-  <div class="dropzone" id="dz-vconvert">
-    <div class="dz-icon">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-    </div>
-    <p><strong>Drop a video file here</strong> or <label>browse<input type="file" id="vconvert-input" accept="video/*" /></label></p>
-    <small>MP4, WebM, MOV, MKV and more</small>
-  </div>
-
-  <div class="file-chip" hidden>
-    <div class="file-chip-icon">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>
-    </div>
-    <div class="file-chip-info"><div class="file-chip-name"></div><div class="file-chip-meta"></div></div>
-    <button class="file-chip-remove" aria-label="Remove">×</button>
-  </div>
+  <FileDropzone id="dz-vconvert" accept="video/*" label="Drop a video file here" hint="MP4, WebM, MOV, MKV and more">
+    <svg slot="chip-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>
+  </FileDropzone>
 
   <div class="options-box" hidden>
     <h3>Conversion options</h3>
@@ -65,34 +54,29 @@
 </div>
 
 <script>
-  import { fmt, setStatus, makeOutputItem, setupDropzone, showChip, persistSelect } from '../lib/utils';
+  import { fmt, setStatus, makeOutputItem, persistSelect } from '../lib/utils';
   import { convertVideo } from '../lib/video-edit';
 
   persistSelect(document.getElementById('vconv-format') as HTMLSelectElement);
 
-  const dz    = document.getElementById('dz-vconvert')!;
-  const input = document.getElementById('vconvert-input') as HTMLInputElement;
-  const chip  = document.querySelector<HTMLElement>('.file-chip')!;
+  const dz = document.getElementById('dz-vconvert')!;
   let vconvertFile: File | null = null;
 
-  setupDropzone(dz, input, file => {
-    vconvertFile = file;
-    showChip(chip, dz, file);
+  dz.addEventListener('dropzone:change', e => {
+    vconvertFile = (e as CustomEvent<{ file: File }>).detail.file;
     document.querySelector<HTMLElement>('.options-box')!.hidden = false;
     document.querySelector<HTMLElement>('.action-bar')!.hidden = false;
   });
 
-  function clearConverter() {
+  dz.addEventListener('dropzone:clear', () => {
     vconvertFile = null;
-    dz.hidden = false;
-    chip.hidden = true;
     document.querySelector<HTMLElement>('.options-box')!.hidden = true;
     document.querySelector<HTMLElement>('.action-bar')!.hidden = true;
     document.getElementById('out-vconvert')!.hidden = true;
-  }
+  });
 
-  chip.querySelector('.file-chip-remove')!.addEventListener('click', clearConverter);
-  document.getElementById('btn-vconvert-clear')!.addEventListener('click', clearConverter);
+  document.getElementById('btn-vconvert-clear')!.addEventListener('click', () =>
+    document.querySelector<HTMLButtonElement>('#dz-vconvert-chip .file-chip-remove')!.click());
 
   document.getElementById('btn-vconvert')!.addEventListener('click', async () => {
     if (!vconvertFile) return;
