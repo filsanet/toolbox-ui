@@ -136,6 +136,7 @@
     border: 1px solid var(--border); border-radius: var(--r);
   }
   .recording-item audio { flex: 1; height: 32px; }
+  .conv-msg { font-size: 0.72rem; color: var(--accent); margin-top: 4px; }
 </style>
 
 <script>
@@ -239,27 +240,41 @@
 
     // Single promise for both download and audio src
     const conversionPromise = convertRecording(audioChunks, outFmt);
+    const converting = outFmt !== 'webm';
 
-    const webmUrl   = outFmt === 'webm' ? URL.createObjectURL(new Blob(audioChunks, { type: 'audio/webm' })) : '';
-    const sizeLabel = outFmt === 'webm' ? fmt(audioChunks.reduce((a, b) => a + b.size, 0)) : 'Converting…';
+    const webmUrl   = converting ? '' : URL.createObjectURL(new Blob(audioChunks, { type: 'audio/webm' }));
+    const sizeLabel = converting ? '' : fmt(audioChunks.reduce((a, b) => a + b.size, 0));
 
     item.innerHTML = `
       <div style="flex:1">
         <audio controls style="width:100%;height:32px" src="${webmUrl}"></audio>
-        <div class="rec-meta">${sizeLabel} · ${duration}</div>
+        <div class="rec-meta">${sizeLabel}${sizeLabel ? ' · ' : ''}${duration}</div>
+        <div class="conv-msg" hidden></div>
       </div>
-      <button class="btn-dl">Download</button>`;
+      <button class="btn-dl">${converting ? '<span class="spinner"></span> Converting…' : 'Download'}</button>`;
 
-    item.querySelector('.btn-dl')!.addEventListener('click', async () => {
+    const dlBtn  = item.querySelector('.btn-dl') as HTMLButtonElement;
+    const metaEl = item.querySelector('.rec-meta') as HTMLElement;
+    const msgEl  = item.querySelector('.conv-msg') as HTMLElement;
+
+    let convDone = !converting;
+
+    dlBtn.addEventListener('click', async () => {
+      if (!convDone) {
+        msgEl.textContent = 'Download will begin after conversion completes';
+        msgEl.hidden = false;
+        setTimeout(() => { msgEl.hidden = true; }, 3500);
+        return;
+      }
       const { blob, name } = await conversionPromise;
       Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }).click();
     });
 
-    // Update audio src and meta once conversion completes
-    if (outFmt !== 'webm') {
+    if (converting) {
       const audioEl = item.querySelector('audio')!;
-      const metaEl  = item.querySelector('.rec-meta') as HTMLElement;
       conversionPromise.then(({ blob, name }) => {
+        convDone = true;
+        dlBtn.textContent = 'Download';
         audioEl.src = URL.createObjectURL(blob);
         metaEl.textContent = `${name} · ${fmt(blob.size)} · ${duration}`;
       }).catch(err => setStatus('status-arec', err.message, true));

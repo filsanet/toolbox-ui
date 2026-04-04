@@ -159,6 +159,7 @@
   .recording-item-name { font-size: 0.875rem; font-weight: 500; }
   .recording-item-meta { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
   .recording-item-actions { display: flex; gap: 6px; }
+  .conv-msg { font-size: 0.72rem; color: var(--accent); margin-top: 4px; }
 </style>
 
 <script>
@@ -182,25 +183,113 @@
   let cancelCountdown: (() => void) | null = null;
   let stopTimer: (() => void) | null = null;
   let recSeconds = 0;
+  // Extra streams/resources to clean up on stop/cancel
+  let extraStreams: MediaStream[] = [];
+  let compositeAudioCtx: AudioContext | null = null;
+  let compositeAnimId: number | null = null;
+
+  /**
+   * Mix audio tracks from multiple streams into one output stream using AudioContext.
+   * Used only for Screen + Camera compositing.
+   */
+  function mixAudio(streams: MediaStream[]): MediaStream {
+    compositeAudioCtx = new AudioContext();
+    const dest = compositeAudioCtx.createMediaStreamDestination();
+    for (const s of streams) {
+      const tracks = s.getAudioTracks();
+      if (tracks.length > 0) {
+        compositeAudioCtx.createMediaStreamSource(new MediaStream(tracks)).connect(dest);
+      }
+    }
+    return dest.stream;
+  }
+
+  /**
+   * Composite screen + camera PiP onto a canvas and return a combined stream
+   * (canvas video + mixed audio). The canvas renders at the screen's native resolution.
+   */
+  async function compositeScreenCamera(
+    screen: MediaStream,
+    camera: MediaStream,
+  ): Promise<MediaStream> {
+    const { width = 1280, height = 720 } = screen.getVideoTracks()[0]?.getSettings() ?? {};
+
+    const canvas = document.createElement('canvas');
+    canvas.width  = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d')!;
+
+    const screenVid = document.createElement('video');
+    screenVid.srcObject = screen;
+    screenVid.muted = true;
+    await screenVid.play();
+
+    const camVid = document.getElementById('pip-camera-video') as HTMLVideoElement;
+
+    const pipW = Math.round(width  * 0.22);
+    const pipH = Math.round(pipW   * 9 / 16);
+    const pipX = width  - pipW - 16;
+    const pipY = height - pipH - 16;
+
+    const draw = () => {
+      compositeAnimId = requestAnimationFrame(draw);
+      ctx.drawImage(screenVid, 0, 0, width, height);
+      ctx.drawImage(camVid,    pipX, pipY, pipW, pipH);
+    };
+    draw();
+
+    const mixed = mixAudio([screen, camera]);
+    return new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...mixed.getAudioTracks()]);
+  }
+
+  function cleanupExtra() {
+    if (compositeAnimId !== null) { cancelAnimationFrame(compositeAnimId); compositeAnimId = null; }
+    compositeAudioCtx?.close(); compositeAudioCtx = null;
+    extraStreams.forEach(s => s.getTracks().forEach(t => t.stop()));
+    extraStreams = [];
+  }
 
   document.getElementById('btn-start-rec')!.addEventListener('click', async () => {
     const source = document.querySelector<HTMLButtonElement>('.source-btn.active')!.dataset.source!;
     setStatus('status-rec', '');
     try {
+      cleanupExtra();
+
+      let previewStream: MediaStream;
+
       if (source === 'camera') {
         mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        previewStream = mediaStream;
+
       } else if (source === 'screen') {
-        mediaStream = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: true });
-      } else {
+        const screenStream = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: true });
+        previewStream = screenStream;
+        extraStreams.push(screenStream);
+
+        // Request mic separately — user may deny, that's ok
+        let mic: MediaStream | null = null;
+        try { mic = await navigator.mediaDevices.getUserMedia({ video: false, audio: true }); } catch {}
+        if (mic) extraStreams.push(mic);
+
+        // Combine video + all audio tracks directly — MediaRecorder handles multiple audio tracks
+        mediaStream = new MediaStream([
+          ...screenStream.getVideoTracks(),
+          ...screenStream.getAudioTracks(),
+          ...(mic ? mic.getAudioTracks() : []),
+        ]);
+
+      } else { // screen + camera
         const screen = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: true });
         const camera = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        mediaStream = screen;
+        extraStreams.push(screen, camera);
+        previewStream = screen;
         document.getElementById('pip-overlay')!.hidden = false;
         (document.getElementById('pip-camera-video') as HTMLVideoElement).srcObject = camera;
+        mediaStream = await compositeScreenCamera(screen, camera);
       }
 
       const preview = document.getElementById('rec-preview-video') as HTMLVideoElement;
-      preview.srcObject = mediaStream;
+      preview.srcObject = previewStream;
       preview.hidden = false;
       document.getElementById('rec-idle')!.hidden = true;
 
@@ -250,6 +339,7 @@
     mediaRecorder?.stop();
     stopTimer?.(); stopTimer = null;
     mediaStream?.getTracks().forEach(t => t.stop());
+    cleanupExtra();
     document.getElementById('rec-indicator')!.hidden = true;
     document.getElementById('btn-stop-rec')!.setAttribute('hidden', '');
     document.getElementById('btn-start-rec')!.removeAttribute('hidden');
@@ -261,11 +351,13 @@
   document.getElementById('btn-cancel-rec')!.addEventListener('click', () => {
     cancelCountdown?.(); cancelCountdown = null;
     mediaStream?.getTracks().forEach(t => t.stop());
+    cleanupExtra();
     document.getElementById('countdown-overlay')!.hidden = true;
     document.getElementById('btn-cancel-rec')!.setAttribute('hidden', '');
     document.getElementById('btn-start-rec')!.removeAttribute('hidden');
     document.getElementById('rec-preview-video')!.setAttribute('hidden', '');
     document.getElementById('rec-idle')!.hidden = false;
+    document.getElementById('pip-overlay')!.hidden = true;
   });
 
   function saveRecording() {
@@ -278,34 +370,51 @@
     item.className = 'recording-item';
 
     const conversionPromise = convertVideoRecording(recordedChunks, outFmt);
-    const sizeLabel = outFmt === 'webm'
-      ? fmt(recordedChunks.reduce((a, b) => a + b.size, 0))
-      : 'Converting…';
+    const converting = outFmt !== 'webm';
+    const sizeLabel  = converting ? '' : fmt(recordedChunks.reduce((a, b) => a + b.size, 0));
 
     item.innerHTML = `
       <div class="recording-item-info">
         <div class="recording-item-name">video-….${outFmt}</div>
-        <div class="recording-item-meta">${sizeLabel} · ${duration}</div>
+        <div class="recording-item-meta">${sizeLabel}${sizeLabel ? ' · ' : ''}${duration}</div>
+        <div class="conv-msg" hidden></div>
       </div>
       <div class="recording-item-actions">
-        <button class="btn-outline btn-sm" data-action="preview">Preview</button>
-        <button class="btn-dl" data-action="download">Download</button>
+        <button class="btn-outline btn-sm" data-action="preview"${converting ? ' disabled' : ''}>Preview</button>
+        <button class="btn-dl" data-action="download">${converting ? '<span class="spinner"></span> Converting…' : 'Download'}</button>
       </div>`;
 
-    item.querySelector('[data-action=download]')!.addEventListener('click', async () => {
+    const dlBtn      = item.querySelector('[data-action=download]') as HTMLButtonElement;
+    const previewBtn = item.querySelector('[data-action=preview]') as HTMLButtonElement;
+    const msgEl      = item.querySelector('.conv-msg') as HTMLElement;
+
+    let convDone = !converting;
+
+    dlBtn.addEventListener('click', async () => {
+      if (!convDone) {
+        msgEl.textContent = 'Download will begin after conversion completes';
+        msgEl.hidden = false;
+        setTimeout(() => { msgEl.hidden = true; }, 3500);
+        return;
+      }
       const { blob, name } = await conversionPromise;
       Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }).click();
     });
-    item.querySelector('[data-action=preview]')!.addEventListener('click', async () => {
+
+    previewBtn.addEventListener('click', async () => {
       const { blob } = await conversionPromise;
       window.open(URL.createObjectURL(blob), '_blank');
     });
 
-    // Update name and size once conversion resolves
-    conversionPromise.then(({ blob, name }) => {
-      item.querySelector('.recording-item-name')!.textContent = name;
-      item.querySelector('.recording-item-meta')!.textContent = `${fmt(blob.size)} · ${duration}`;
-    }).catch(err => setStatus('status-rec', err.message, true));
+    if (converting) {
+      conversionPromise.then(({ blob, name }) => {
+        convDone = true;
+        dlBtn.textContent = 'Download';
+        previewBtn.disabled = false;
+        item.querySelector('.recording-item-name')!.textContent = name;
+        item.querySelector('.recording-item-meta')!.textContent = `${fmt(blob.size)} · ${duration}`;
+      }).catch(err => setStatus('status-rec', err.message, true));
+    }
 
     list.prepend(item);
   }
