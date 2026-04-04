@@ -1,11 +1,80 @@
 ---
-import PdfViewer from './PdfViewer.astro';
+import '../styles/pdf-shared.css';
+import PageGrid from './PageGrid.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
-<PdfViewer title="Extract Text" description="OCR selected pages and copy the extracted text.">
-  <svg slot="header-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+<div class="tool-page">
 
-  <div class="options-box">
+  <div class="page-header">
+    <div class="page-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+    </div>
+    <div>
+      <h1>Extract Text</h1>
+      <p>OCR selected pages from a PDF or drop images directly. Supports multiple languages.</p>
+    </div>
+  </div>
+
+  <!-- Source mode tabs -->
+  <div class="tab-bar">
+    <button class="tab active" id="tab-pdf" data-mode="pdf">PDF</button>
+    <button class="tab" id="tab-image" data-mode="image">Image</button>
+  </div>
+
+  <!-- ── PDF mode ── -->
+  <div id="mode-pdf">
+    <div class="dropzone" id="dz-pdf">
+      <div class="dz-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <p><strong>Drop a PDF here</strong> or <label>browse<input type="file" id="pdf-input" accept=".pdf" /></label></p>
+      <small>PDF files only</small>
+    </div>
+
+    <div id="doc-view" hidden>
+      <div class="doc-bar">
+        <div class="doc-bar-left">
+          <div class="file-chip-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+          </div>
+          <div>
+            <div class="doc-name" id="doc-name"></div>
+            <div class="doc-meta" id="doc-meta"></div>
+          </div>
+        </div>
+        <button class="btn-outline btn-sm" id="btn-change-pdf">Change file</button>
+      </div>
+      <PageGrid />
+    </div>
+  </div>
+
+  <!-- ── Image mode ── -->
+  <div id="mode-image" hidden>
+    <div class="img-file-list" id="img-file-list"></div>
+    <div class="dropzone dropzone-sm" id="dz-img">
+      <div class="dz-icon dz-icon-sm">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <polyline points="21 15 16 10 5 21"/>
+        </svg>
+      </div>
+      <p><strong>Drop images here</strong> or <label>browse<input type="file" id="img-input" accept="image/jpeg,image/png,image/gif" multiple /></label></p>
+      <small>JPEG, PNG, GIF — multiple files supported</small>
+    </div>
+  </div>
+
+  <!-- ── OCR options ── -->
+  <div class="options-box ocr-opts">
     <h3>OCR options</h3>
     <div class="opt-grid">
       <div class="opt-group">
@@ -25,22 +94,136 @@ import PdfViewer from './PdfViewer.astro';
       </div>
     </div>
   </div>
+
   <div class="action-bar">
-    <button class="btn-primary" id="btn-ocr">Extract text from selected pages</button>
+    <button class="btn-primary" id="btn-ocr">Extract text</button>
     <span class="status-msg" id="status-ocr"></span>
   </div>
+
+  <!-- ── Output ── -->
   <div class="output-section" hidden id="out-ocr">
+    <div class="ocr-bulk-bar" id="ocr-bulk-bar" hidden>
+      <button class="btn-outline" id="btn-copy-all">Copy all text</button>
+      <button class="btn-outline" id="btn-save-txt">Save as .txt</button>
+      <button class="btn-outline" id="btn-wordcloud" data-href={`${base}/wordcloud`}>Word Cloud →</button>
+    </div>
     <div class="ocr-results" id="ocr-results"></div>
   </div>
-</PdfViewer>
+
+</div>
 
 <script>
-  import { setStatus, pdfState, getTesseract } from '../lib/pdf-shared';
+  import { setStatus, pdfState, getTesseract,
+           getPDFJS, setupChangePDF, setupSelectAllNone,
+           updateSelectionCount, renderThumbs, fmt } from '../lib/pdf-shared';
+
+  // ── Mode switching ────────────────────────────────────────────────────────────
+
+  let activeMode: 'pdf' | 'image' = 'pdf';
+
+  document.querySelectorAll<HTMLButtonElement>('.tab[data-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab[data-mode]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeMode = btn.dataset.mode as 'pdf' | 'image';
+      document.getElementById('mode-pdf')!.hidden   = activeMode !== 'pdf';
+      document.getElementById('mode-image')!.hidden = activeMode !== 'image';
+    });
+  });
+
+  // ── PDF dropzone ──────────────────────────────────────────────────────────────
+
+  async function loadPDF(file: File) {
+    document.getElementById('dz-pdf')!.hidden = true;
+    document.getElementById('thumb-loading')!.hidden = false;
+    document.getElementById('doc-view')!.hidden = false;
+    document.getElementById('page-grid')!.innerHTML = '';
+    document.getElementById('doc-name')!.textContent = file.name;
+    document.getElementById('doc-meta')!.textContent = fmt(file.size);
+    document.dispatchEvent(new CustomEvent('page-grid:expand'));
+
+    try {
+      const lib = await getPDFJS();
+      pdfState.pdfFile = file;
+      pdfState.pdfDoc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+      const n = pdfState.pdfDoc.numPages;
+      document.getElementById('doc-meta')!.textContent = `${fmt(file.size)} · ${n} pages`;
+      pdfState.selectedPages = new Set(Array.from({ length: n }, (_, i) => i + 1));
+      await renderThumbs(n);
+      updateSelectionCount();
+    } catch (err: any) {
+      setStatus('status-ocr', err.message, true);
+    } finally {
+      document.getElementById('thumb-loading')!.hidden = true;
+    }
+  }
+
+  const dzPdf  = document.getElementById('dz-pdf')!;
+  const pdfIn  = document.getElementById('pdf-input') as HTMLInputElement;
+
+  dzPdf.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('label')) pdfIn.click(); });
+  dzPdf.addEventListener('dragover',  e => { e.preventDefault(); dzPdf.classList.add('over'); });
+  dzPdf.addEventListener('dragleave', e => { if (!dzPdf.contains(e.relatedTarget as Node)) dzPdf.classList.remove('over'); });
+  dzPdf.addEventListener('drop', e => {
+    e.preventDefault(); dzPdf.classList.remove('over');
+    const f = e.dataTransfer?.files[0]; if (f) loadPDF(f);
+  });
+  pdfIn.addEventListener('change', () => { if (pdfIn.files?.[0]) loadPDF(pdfIn.files[0]); });
+
+  setupChangePDF();
+  setupSelectAllNone();
+
+  // ── Image dropzone ────────────────────────────────────────────────────────────
+
+  const imgFiles: File[] = [];
+
+  function renderImgList() {
+    const list = document.getElementById('img-file-list')!;
+    list.innerHTML = '';
+    imgFiles.forEach((f, i) => {
+      const item = document.createElement('div');
+      item.className = 'merge-item';
+      item.innerHTML = `<span class="merge-item-name">${f.name}</span><span class="merge-item-size">${fmt(f.size)}</span><button class="remove-btn" data-i="${i}">×</button>`;
+      item.querySelector('.remove-btn')!.addEventListener('click', () => {
+        imgFiles.splice(i, 1);
+        renderImgList();
+      });
+      list.appendChild(item);
+    });
+  }
+
+  const dzImg = document.getElementById('dz-img')!;
+  const imgIn = document.getElementById('img-input') as HTMLInputElement;
+
+  dzImg.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('label')) imgIn.click(); });
+  dzImg.addEventListener('dragover',  e => { e.preventDefault(); dzImg.classList.add('over'); });
+  dzImg.addEventListener('dragleave', e => { if (!dzImg.contains(e.relatedTarget as Node)) dzImg.classList.remove('over'); });
+  dzImg.addEventListener('drop', e => {
+    e.preventDefault(); dzImg.classList.remove('over');
+    for (const f of Array.from(e.dataTransfer?.files ?? [])) {
+      if (f.type.startsWith('image/')) imgFiles.push(f);
+    }
+    renderImgList();
+  });
+  imgIn.addEventListener('change', () => {
+    for (const f of Array.from(imgIn.files ?? [])) imgFiles.push(f);
+    renderImgList();
+    imgIn.value = '';
+  });
+
+  // ── OCR ───────────────────────────────────────────────────────────────────────
 
   document.getElementById('btn-ocr')!.addEventListener('click', async () => {
-    if (!pdfState.pdfDoc || pdfState.selectedPages.size === 0) {
-      setStatus('status-ocr', pdfState.selectedPages.size === 0 ? 'No pages selected.' : 'No PDF loaded.', true);
-      return;
+    if (activeMode === 'pdf') {
+      if (!pdfState.pdfDoc || pdfState.selectedPages.size === 0) {
+        setStatus('status-ocr', pdfState.selectedPages.size === 0 ? 'No pages selected.' : 'No PDF loaded.', true);
+        return;
+      }
+    } else {
+      if (imgFiles.length === 0) {
+        setStatus('status-ocr', 'No images added.', true);
+        return;
+      }
     }
 
     document.dispatchEvent(new CustomEvent('page-grid:collapse'));
@@ -50,83 +233,204 @@ import PdfViewer from './PdfViewer.astro';
     btn.innerHTML = '<span class="spinner"></span> Starting…';
     setStatus('status-ocr', '');
 
-    const lang  = (document.getElementById('ocr-lang') as HTMLSelectElement).value;
-    const pages = Array.from(pdfState.selectedPages).sort((a: number, b: number) => a - b);
+    const lang = (document.getElementById('ocr-lang') as HTMLSelectElement).value;
 
     const resultsEl = document.getElementById('ocr-results')!;
     resultsEl.innerHTML = '';
     document.getElementById('out-ocr')!.hidden = false;
+    document.getElementById('ocr-bulk-bar')!.hidden = true;
 
     type RowRefs = { canvas: HTMLCanvasElement; textarea: HTMLTextAreaElement; statusEl: HTMLElement; copyBtn: HTMLButtonElement };
     const rows: RowRefs[] = [];
-    for (const pageNum of pages) {
-      const row = document.createElement('div');
-      row.className = 'ocr-row';
-      row.innerHTML = `
-        <div class="ocr-row-thumb" title="Click to expand / collapse">
-          <canvas class="ocr-row-canvas"></canvas>
-          <span class="ocr-row-label">Page ${pageNum}</span>
-        </div>
-        <div class="ocr-row-body">
-          <div class="ocr-row-header">
-            <span class="ocr-row-status">Waiting…</span>
-            <button class="btn-outline btn-sm" disabled>Copy</button>
-          </div>
-          <textarea class="text-output ocr-row-textarea" readonly rows="8" placeholder="Text will appear here…"></textarea>
-        </div>`;
-      resultsEl.appendChild(row);
-      row.querySelector<HTMLElement>('.ocr-row-thumb')!
-        .addEventListener('click', e => (e.currentTarget as HTMLElement).classList.toggle('expanded'));
-      rows.push({
-        canvas:   row.querySelector<HTMLCanvasElement>('.ocr-row-canvas')!,
-        textarea: row.querySelector<HTMLTextAreaElement>('.ocr-row-textarea')!,
-        statusEl: row.querySelector<HTMLElement>('.ocr-row-status')!,
-        copyBtn:  row.querySelector<HTMLButtonElement>('.btn-outline')!,
-      });
-    }
 
-    try {
-      const { createWorker } = await getTesseract();
-      const worker = await createWorker(lang, 1, {
-        workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js',
-        langPath:   'https://tessdata.projectnaptha.com/4.0.0',
-        corePath:   'https://cdn.jsdelivr.net/npm/tesseract.js-core@5/tesseract-core-simd-lstm.wasm.js',
-        logger: (m: any) => {
-          if (m.status && m.status !== 'recognizing text') {
-            const pct = m.progress > 0 && m.progress < 1 ? ` ${Math.round(m.progress * 100)}%` : '';
-            setStatus('status-ocr', m.status + pct);
-          }
-        },
-      });
-
-      const SCALE = 3;
-      for (let i = 0; i < pages.length; i++) {
-        const { canvas, textarea, statusEl, copyBtn } = rows[i];
-        setStatus('status-ocr', `Processing page ${i + 1} of ${pages.length}…`);
-        statusEl.textContent = 'Rendering…';
-
-        const page = await pdfState.pdfDoc.getPage(pages[i]);
-        const vp   = page.getViewport({ scale: SCALE });
-        canvas.width  = vp.width;
-        canvas.height = vp.height;
-        await page.render({ canvasContext: canvas.getContext('2d')!, viewport: vp }).promise;
-
-        statusEl.textContent = 'Recognizing…';
-        const { data: { text } } = await worker.recognize(canvas);
-        const trimmed = text.trim();
-        textarea.value = trimmed;
-        statusEl.textContent = trimmed ? `${trimmed.split(/\s+/).length} words` : 'No text found';
-        copyBtn.disabled = false;
-        copyBtn.addEventListener('click', () => navigator.clipboard.writeText(textarea.value));
+    if (activeMode === 'pdf') {
+      const pages = Array.from(pdfState.selectedPages).sort((a: number, b: number) => a - b);
+      for (const pageNum of pages) {
+        const row = buildOcrRow(`Page ${pageNum}`);
+        resultsEl.appendChild(row.el);
+        rows.push(row.refs);
       }
 
-      await worker.terminate();
-      setStatus('status-ocr', `Done — ${pages.length} page${pages.length === 1 ? '' : 's'} processed.`);
-    } catch (err: any) {
-      setStatus('status-ocr', err.message, true);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Extract text from selected pages';
+      try {
+        const { createWorker } = await getTesseract();
+        const worker = await createWorker(lang, 1, tesseractOpts());
+
+        const SCALE = 3;
+        for (let i = 0; i < pages.length; i++) {
+          const { canvas, textarea, statusEl, copyBtn } = rows[i];
+          setStatus('status-ocr', `Processing page ${i + 1} of ${pages.length}…`);
+          statusEl.textContent = 'Rendering…';
+
+          const page = await pdfState.pdfDoc.getPage(pages[i]);
+          const vp = page.getViewport({ scale: SCALE });
+          canvas.width = vp.width; canvas.height = vp.height;
+          await page.render({ canvasContext: canvas.getContext('2d')!, viewport: vp }).promise;
+
+          statusEl.textContent = 'Recognizing…';
+          const { data: { text } } = await worker.recognize(canvas);
+          fillRow(textarea, statusEl, copyBtn, text.trim());
+        }
+
+        await worker.terminate();
+        setStatus('status-ocr', `Done — ${pages.length} page${pages.length === 1 ? '' : 's'} processed.`);
+      } catch (err: any) {
+        setStatus('status-ocr', err.message, true);
+      }
+
+    } else {
+      // Image mode
+      for (const f of imgFiles) {
+        const row = buildOcrRow(f.name);
+        resultsEl.appendChild(row.el);
+        rows.push(row.refs);
+      }
+
+      try {
+        const { createWorker } = await getTesseract();
+        const worker = await createWorker(lang, 1, tesseractOpts());
+
+        for (let i = 0; i < imgFiles.length; i++) {
+          const { canvas, textarea, statusEl, copyBtn } = rows[i];
+          setStatus('status-ocr', `Processing image ${i + 1} of ${imgFiles.length}…`);
+          statusEl.textContent = 'Loading…';
+
+          await new Promise<void>((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => {
+              canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+              canvas.getContext('2d')!.drawImage(img, 0, 0);
+              URL.revokeObjectURL(img.src);
+              resolve();
+            };
+            img.onerror = reject;
+            img.src = URL.createObjectURL(imgFiles[i]);
+          });
+
+          statusEl.textContent = 'Recognizing…';
+          const { data: { text } } = await worker.recognize(canvas);
+          fillRow(textarea, statusEl, copyBtn, text.trim());
+        }
+
+        await worker.terminate();
+        setStatus('status-ocr', `Done — ${imgFiles.length} image${imgFiles.length === 1 ? '' : 's'} processed.`);
+      } catch (err: any) {
+        setStatus('status-ocr', err.message, true);
+      }
     }
+
+    // Show bulk actions if any text was extracted
+    const allText = getAllText();
+    if (allText) document.getElementById('ocr-bulk-bar')!.hidden = false;
+
+    btn.disabled = false;
+    btn.textContent = 'Extract text';
+  });
+
+  // ── Helpers ───────────────────────────────────────────────────────────────────
+
+  function tesseractOpts() {
+    return {
+      workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js',
+      langPath:   'https://tessdata.projectnaptha.com/4.0.0',
+      corePath:   'https://cdn.jsdelivr.net/npm/tesseract.js-core@5/tesseract-core-simd-lstm.wasm.js',
+      logger: (m: any) => {
+        if (m.status && m.status !== 'recognizing text') {
+          const pct = m.progress > 0 && m.progress < 1 ? ` ${Math.round(m.progress * 100)}%` : '';
+          setStatus('status-ocr', m.status + pct);
+        }
+      },
+    };
+  }
+
+  function buildOcrRow(label: string) {
+    const el = document.createElement('div');
+    el.className = 'ocr-row';
+    el.innerHTML = `
+      <div class="ocr-row-thumb" title="Click to expand / collapse">
+        <canvas class="ocr-row-canvas"></canvas>
+        <span class="ocr-row-label">${label}</span>
+      </div>
+      <div class="ocr-row-body">
+        <div class="ocr-row-header">
+          <span class="ocr-row-status">Waiting…</span>
+          <button class="btn-outline btn-sm" disabled>Copy</button>
+        </div>
+        <textarea class="text-output ocr-row-textarea" readonly rows="8" placeholder="Text will appear here…"></textarea>
+      </div>`;
+    el.querySelector<HTMLElement>('.ocr-row-thumb')!
+      .addEventListener('click', e => (e.currentTarget as HTMLElement).classList.toggle('expanded'));
+    return {
+      el,
+      refs: {
+        canvas:   el.querySelector<HTMLCanvasElement>('.ocr-row-canvas')!,
+        textarea: el.querySelector<HTMLTextAreaElement>('.ocr-row-textarea')!,
+        statusEl: el.querySelector<HTMLElement>('.ocr-row-status')!,
+        copyBtn:  el.querySelector<HTMLButtonElement>('.btn-outline')!,
+      },
+    };
+  }
+
+  function fillRow(textarea: HTMLTextAreaElement, statusEl: HTMLElement, copyBtn: HTMLButtonElement, text: string) {
+    textarea.value = text;
+    statusEl.textContent = text ? `${text.split(/\s+/).length} words` : 'No text found';
+    copyBtn.disabled = false;
+    copyBtn.addEventListener('click', () => navigator.clipboard.writeText(textarea.value));
+  }
+
+  function getAllText(): string {
+    return Array.from(document.querySelectorAll<HTMLTextAreaElement>('.ocr-row-textarea'))
+      .map(t => t.value.trim()).filter(Boolean).join('\n\n');
+  }
+
+  // ── Bulk actions ──────────────────────────────────────────────────────────────
+
+  document.getElementById('btn-copy-all')!.addEventListener('click', async () => {
+    const text = getAllText();
+    if (!text) return;
+    await navigator.clipboard.writeText(text);
+    const btn = document.getElementById('btn-copy-all') as HTMLButtonElement;
+    const orig = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = orig; }, 1500);
+  });
+
+  document.getElementById('btn-save-txt')!.addEventListener('click', () => {
+    const text = getAllText();
+    if (!text) return;
+    const blob = new Blob([text], { type: 'text/plain' });
+    const a = Object.assign(document.createElement('a'), {
+      href: URL.createObjectURL(blob),
+      download: 'extracted-text.txt',
+    });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+
+  document.getElementById('btn-wordcloud')!.addEventListener('click', () => {
+    const text = getAllText();
+    if (!text) return;
+    sessionStorage.setItem('ocr-text', text);
+    const href = (document.getElementById('btn-wordcloud') as HTMLButtonElement).dataset.href!;
+    window.location.href = href;
   });
 </script>
+
+<style>
+  .ocr-opts { margin-top: 20px; }
+
+  .img-file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .ocr-bulk-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+</style>

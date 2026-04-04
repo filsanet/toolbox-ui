@@ -466,4 +466,12 @@ import Layout from '../../layouts/Layout.astro';
     el.textContent = msg;
     el.className = 'status-msg' + (isError ? ' error' : '');
   }
+
+  // ── Pre-populate from OCR ──────────────────────────────────────────────────────
+  const ocrText = sessionStorage.getItem('ocr-text');
+  if (ocrText) {
+    textarea.value = ocrText;
+    sessionStorage.removeItem('ocr-text');
+    updateWordCount();
+  }
 </script>
