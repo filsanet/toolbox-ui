@@ -373,10 +373,19 @@
   async function captureThumbnail(blob: Blob, canvas: HTMLCanvasElement) {
     const url = URL.createObjectURL(blob);
     const vid = document.createElement('video');
-    vid.src = url; vid.muted = true;
+    vid.src = url; vid.muted = true; vid.preload = 'auto';
     await new Promise<void>(res => vid.addEventListener('loadedmetadata', () => res(), { once: true }));
-    vid.currentTime = Math.max(0, vid.duration / 2);
-    await new Promise<void>(res => vid.addEventListener('seeked', () => res(), { once: true }));
+    if (isFinite(vid.duration) && vid.duration > 0) {
+      // Seekable (e.g. MP4): jump to the midpoint
+      vid.currentTime = vid.duration / 2;
+      await new Promise<void>(res => vid.addEventListener('seeked', () => res(), { once: true }));
+    } else {
+      // MediaRecorder WebM has no seekable index — wait for first buffered frame
+      await new Promise<void>(res => {
+        if (vid.readyState >= 3) { res(); return; }
+        vid.addEventListener('canplay', () => res(), { once: true });
+      });
+    }
     canvas.width = vid.videoWidth; canvas.height = vid.videoHeight;
     canvas.getContext('2d')!.drawImage(vid, 0, 0);
     URL.revokeObjectURL(url);
