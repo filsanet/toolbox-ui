@@ -34,10 +34,6 @@ When a PDF is uploaded, the pages appear as thumbnails in a grid. Each thumbnail
 * wordcloud/ - Wordcloud generator - should support Japanese and English, and do word segmentation for Japanese. Should also have stopword lists for english and Japanese.
 
 
-
-
-
-
 ## Astro Info
 
 Created with Astro Starter Kit: Minimal

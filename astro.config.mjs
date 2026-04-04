@@ -3,11 +3,18 @@ import { defineConfig } from 'astro/config';
 
 // https://astro.build/config
 export default defineConfig({
-  server: {
-    // Required for ffmpeg.wasm — enables SharedArrayBuffer via COOP/COEP headers
-    headers: {
-      'Cross-Origin-Embedder-Policy': 'require-corp',
-      'Cross-Origin-Opener-Policy': 'same-origin',
+
+  vite: {
+    optimizeDeps: {
+      exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
+    },
+    server: { 
+      https: {
+        key: './.mkcert/localhost+2-key.pem',
+        cert: './.mkcert/localhost+2.pem',
+      },
     },
   },
-});
+})
+
+

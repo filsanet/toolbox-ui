@@ -166,6 +166,7 @@ import Layout from '../../../layouts/Layout.astro';
 
 <script>
   import { fmt, setStatus } from '../../../lib/utils';
+  import { getFFmpeg, fetchFile, mimeFor } from '../../../lib/ffmpeg';
 
   function formatTime(s: number) {
     const m = Math.floor(s / 60);
@@ -280,12 +281,7 @@ import Layout from '../../../layouts/Layout.astro';
     document.getElementById('rec-idle')!.hidden = false;
   });
 
-  function saveRecording() {
-    const blob = new Blob(recordedChunks, { type: 'video/webm' });
-    const now  = new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
-    const name = `recording_${now}.webm`;
-    const url  = URL.createObjectURL(blob);
-
+  function addRecordingItem(name: string, size: string, duration: string, getBlob: () => Promise<Blob>) {
     document.getElementById('recordings-section')!.hidden = false;
     const list = document.getElementById('recordings-list')!;
     const item = document.createElement('div');
@@ -293,16 +289,54 @@ import Layout from '../../../layouts/Layout.astro';
     item.innerHTML = `
       <div class="recording-item-info">
         <div class="recording-item-name">${name}</div>
-        <div class="recording-item-meta">${fmt(blob.size)} · ${formatTime(recSeconds)}</div>
+        <div class="recording-item-meta">${size} · ${duration}</div>
       </div>
       <div class="recording-item-actions">
         <button class="btn-outline btn-sm" data-action="preview">Preview</button>
         <button class="btn-dl" data-action="download">Download</button>
       </div>`;
-    item.querySelector('[data-action=download]')!.addEventListener('click', () =>
-      Object.assign(document.createElement('a'), { href: url, download: name }).click());
-    item.querySelector('[data-action=preview]')!.addEventListener('click', () =>
-      window.open(url, '_blank'));
+    let cachedBlob: Blob | null = null;
+    const resolveBlob = () => cachedBlob ? Promise.resolve(cachedBlob) : getBlob().then(b => { cachedBlob = b; return b; });
+    item.querySelector('[data-action=download]')!.addEventListener('click', async () => {
+      const b = await resolveBlob();
+      Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: name }).click();
+    });
+    item.querySelector('[data-action=preview]')!.addEventListener('click', async () => {
+      const b = await resolveBlob();
+      window.open(URL.createObjectURL(b), '_blank');
+    });
     list.prepend(item);
+  }
+
+  async function saveRecording() {
+    const webmBlob = new Blob(recordedChunks, { type: 'video/webm' });
+    const d   = new Date();
+    const now = d.getFullYear()
+      + String(d.getMonth() + 1).padStart(2, '0')
+      + String(d.getDate()).padStart(2, '0')
+      + '-'
+      + String(d.getHours()).padStart(2, '0')
+      + String(d.getMinutes()).padStart(2, '0')
+      + String(d.getSeconds()).padStart(2, '0');
+    const outFmt   = (document.getElementById('rec-format') as HTMLSelectElement).value;
+    const duration = formatTime(recSeconds);
+
+    if (outFmt === 'webm') {
+      addRecordingItem(`video-${now}.webm`, fmt(webmBlob.size), duration,
+        () => Promise.resolve(webmBlob));
+      return;
+    }
+
+    // Convert webm → mp4 via ffmpeg
+    const name = `video-${now}.${outFmt}`;
+    addRecordingItem(name, 'Converting…', duration, async () => {
+      const ff = await getFFmpeg();
+      await ff.writeFile('input.webm', await fetchFile(webmBlob));
+      await ff.exec(['-i', 'input.webm', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', `output.${outFmt}`]);
+      const data = await ff.readFile(`output.${outFmt}`) as Uint8Array;
+      await ff.deleteFile('input.webm');
+      await ff.deleteFile(`output.${outFmt}`);
+      return new Blob([data], { type: mimeFor(outFmt) });
+    });
   }
 </script>

@@ -1,0 +1,149 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+
+<Layout title="Video — Convert" back>
+  <div class="tool-page">
+
+    <div class="page-header">
+      <div class="page-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+      <div>
+        <h1>Convert Video</h1>
+        <p>Convert video files between MP4, WebM, and MOV.</p>
+      </div>
+    </div>
+
+    <div class="dropzone" id="dz-vconvert">
+      <div class="dz-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <p><strong>Drop a video file here</strong> or <label>browse<input type="file" id="vconvert-input" accept="video/*" /></label></p>
+      <small>MP4, WebM, MOV, MKV and more</small>
+    </div>
+
+    <div class="file-chip" hidden>
+      <div class="file-chip-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>
+      </div>
+      <div class="file-chip-info"><div class="file-chip-name"></div><div class="file-chip-meta"></div></div>
+      <button class="file-chip-remove" aria-label="Remove">×</button>
+    </div>
+
+    <div class="options-box" hidden>
+      <h3>Conversion options</h3>
+      <div class="opt-grid">
+        <div class="opt-group">
+          <label for="vconv-format">Output format</label>
+          <select id="vconv-format">
+            <option value="mp4">MP4 (H.264)</option>
+            <option value="webm">WebM (VP9)</option>
+            <option value="mov">MOV (H.264)</option>
+          </select>
+        </div>
+        <div class="opt-group">
+          <label for="vconv-quality">Quality</label>
+          <select id="vconv-quality">
+            <option value="fast">Fast (lower quality)</option>
+            <option value="balanced" selected>Balanced</option>
+            <option value="high">High quality (slower)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-bar" hidden>
+      <button class="btn-primary" id="btn-vconvert">Convert</button>
+      <button class="btn-outline" id="btn-vconvert-clear">Clear</button>
+      <span class="status-msg" id="status-vconvert"></span>
+    </div>
+
+    <div class="output-section" hidden id="out-vconvert">
+      <h3>Output file</h3>
+      <div class="output-list" id="out-vconvert-list"></div>
+    </div>
+
+  </div>
+</Layout>
+
+<script>
+  import { fmt, setStatus, makeOutputItem, setupDropzone, showChip } from '../../../lib/utils';
+  import { getFFmpeg, fetchFile, mimeFor } from '../../../lib/ffmpeg';
+
+  const dz    = document.getElementById('dz-vconvert')!;
+  const input = document.getElementById('vconvert-input') as HTMLInputElement;
+  const chip  = document.querySelector<HTMLElement>('.file-chip')!;
+  let vconvertFile: File | null = null;
+
+  setupDropzone(dz, input, file => {
+    vconvertFile = file;
+    showChip(chip, dz, file);
+    document.querySelector<HTMLElement>('.options-box')!.hidden = false;
+    document.querySelector<HTMLElement>('.action-bar')!.hidden = false;
+  });
+
+  chip.querySelector('.file-chip-remove')!.addEventListener('click', () => {
+    vconvertFile = null;
+    dz.hidden = false;
+    chip.hidden = true;
+    document.querySelector<HTMLElement>('.options-box')!.hidden = true;
+    document.querySelector<HTMLElement>('.action-bar')!.hidden = true;
+    document.getElementById('out-vconvert')!.hidden = true;
+  });
+
+  document.getElementById('btn-vconvert-clear')!.addEventListener('click', () =>
+    chip.querySelector<HTMLButtonElement>('.file-chip-remove')!.click());
+
+  document.getElementById('btn-vconvert')!.addEventListener('click', async () => {
+    if (!vconvertFile) return;
+    const btn = document.getElementById('btn-vconvert') as HTMLButtonElement;
+    btn.disabled = true;
+    setStatus('status-vconvert', '');
+
+    try {
+      btn.innerHTML = '<span class="spinner"></span> Loading…';
+      const ff = await getFFmpeg();
+
+      const outFmt    = (document.getElementById('vconv-format')  as HTMLSelectElement).value;
+      const quality   = (document.getElementById('vconv-quality') as HTMLSelectElement).value;
+      const inExt     = vconvertFile.name.split('.').pop()?.toLowerCase() ?? 'mp4';
+      const outName   = vconvertFile.name.replace(/\.[^.]+$/, `.${outFmt}`);
+
+      const h264Preset = quality === 'fast' ? 'ultrafast' : quality === 'high' ? 'slow' : 'medium';
+      const vp9Speed   = quality === 'fast' ? '8' : quality === 'high' ? '1' : '4';
+
+      const codecArgs: Record<string, string[]> = {
+        mp4:  ['-c:v', 'libx264', '-preset', h264Preset, '-c:a', 'aac'],
+        webm: ['-c:v', 'libvpx-vp9', '-crf', '33', '-b:v', '0', '-speed', vp9Speed, '-c:a', 'libopus'],
+        mov:  ['-c:v', 'libx264', '-preset', h264Preset, '-c:a', 'aac'],
+      };
+
+      const onProg = ({ progress }: { progress: number }) => {
+        const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100);
+        btn.innerHTML = `<span class="spinner"></span> ${pct}%`;
+      };
+      ff.on('progress', onProg);
+
+      await ff.writeFile(`input.${inExt}`, await fetchFile(vconvertFile));
+      await ff.exec(['-i', `input.${inExt}`, ...(codecArgs[outFmt] ?? ['-c', 'copy']), `output.${outFmt}`]);
+      ff.off('progress', onProg);
+
+      const data = await ff.readFile(`output.${outFmt}`) as Uint8Array;
+      const blob = new Blob([data], { type: mimeFor(outFmt) });
+      await ff.deleteFile(`input.${inExt}`);
+      await ff.deleteFile(`output.${outFmt}`);
+
+      const list = document.getElementById('out-vconvert-list')!;
+      list.innerHTML = '';
+      list.appendChild(makeOutputItem(outName, fmt(blob.size), blob));
+      document.getElementById('out-vconvert')!.hidden = false;
+      setStatus('status-vconvert', 'Done.');
+    } catch (err: any) {
+      setStatus('status-vconvert', err.message, true);
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Convert';
+  });
+</script>

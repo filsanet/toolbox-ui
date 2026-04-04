@@ -1,6 +1,34 @@
 export const fmt = (b: number) =>
   b < 1e6 ? (b / 1024).toFixed(1) + ' KB' : (b / 1e6).toFixed(1) + ' MB';
 
+/** "mm:ss" — for recording timers */
+export function fmtTimeMSS(totalSeconds: number): string {
+  const m = Math.floor(totalSeconds / 60);
+  const s = Math.floor(totalSeconds % 60);
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+/** "m:ss.d" — for scrubber time labels (one decimal) */
+export function fmtTimeMS(totalSeconds: number): string {
+  const m = Math.floor(totalSeconds / 60);
+  const s = (totalSeconds % 60).toFixed(1).padStart(4, '0');
+  return `${m}:${s}`;
+}
+
+/** "YYYYMMDD-hhmmss" — for recording filenames */
+export function nowStamp(): string {
+  const d = new Date();
+  return (
+    String(d.getFullYear()) +
+    String(d.getMonth() + 1).padStart(2, '0') +
+    String(d.getDate()).padStart(2, '0') +
+    '-' +
+    String(d.getHours()).padStart(2, '0') +
+    String(d.getMinutes()).padStart(2, '0') +
+    String(d.getSeconds()).padStart(2, '0')
+  );
+}
+
 export function setStatus(id: string, msg: string, isError = false) {
   const el = document.getElementById(id);
   if (!el) return;
