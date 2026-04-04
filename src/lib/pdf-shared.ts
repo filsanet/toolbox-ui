@@ -58,6 +58,7 @@ export function updateSelectionCount() {
 // ── PDF load + thumbnail render ───────────────────────────────────────────────
 
 export async function loadPDF(file: File) {
+  document.dispatchEvent(new CustomEvent('page-grid:expand'));
   document.getElementById('dz-pdf')!.hidden = true;
   document.getElementById('thumb-loading')!.hidden = false;
   document.getElementById('doc-view')!.hidden = false;

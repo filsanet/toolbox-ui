@@ -31,6 +31,7 @@
   margin-bottom: 12px;
 }
 .thumb-toolbar-left { display: flex; gap: 4px; }
+.thumb-toolbar-right { display: flex; align-items: center; gap: 8px; }
 .btn-ghost-sm {
   padding: 4px 10px;
   background: none;
@@ -150,10 +151,6 @@
   border-radius: 50%; transition: color .15s;
 }
 .merge-item .remove-btn:hover { color: var(--accent); }
-
-.dropzone-sm { padding: 24px; margin-bottom: 16px; }
-.dz-icon-sm { width: 32px; height: 32px; margin-bottom: 10px; }
-.dz-icon-sm svg { width: 16px; height: 16px; }
 
 /* ── OCR per-page results ── */
 .ocr-results { display: flex; flex-direction: column; gap: 16px; }
