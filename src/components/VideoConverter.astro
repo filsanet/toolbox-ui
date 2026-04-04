@@ -35,8 +35,8 @@
       <div class="opt-group">
         <label for="vconv-format">Output format</label>
         <select id="vconv-format">
-          <option value="mp4">MP4 (H.264)</option>
           <option value="webm">WebM (VP9)</option>
+          <option value="mp4">MP4 (H.264)</option>
           <option value="mov">MOV (H.264)</option>
         </select>
       </div>
@@ -65,8 +65,10 @@
 </div>
 
 <script>
-  import { fmt, setStatus, makeOutputItem, setupDropzone, showChip } from '../lib/utils';
+  import { fmt, setStatus, makeOutputItem, setupDropzone, showChip, persistSelect } from '../lib/utils';
   import { convertVideo } from '../lib/video-edit';
+
+  persistSelect(document.getElementById('vconv-format') as HTMLSelectElement);
 
   const dz    = document.getElementById('dz-vconvert')!;
   const input = document.getElementById('vconvert-input') as HTMLInputElement;

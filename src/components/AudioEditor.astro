@@ -148,8 +148,10 @@ import WaveformScrubber from './WaveformScrubber.astro';
 </style>
 
 <script>
-  import { fmt, setStatus, makeOutputItem, setupDropzone, showChip, fmtTimeMS } from '../lib/utils';
+  import { fmt, setStatus, makeOutputItem, setupDropzone, showChip, fmtTimeMS, persistSelect } from '../lib/utils';
   import { trimAudio } from '../lib/audio-trim';
+
+  persistSelect(document.getElementById('aedit-format') as HTMLSelectElement);
 
   // ── Sub-panel switching ────────────────────────────────────────────────────
 

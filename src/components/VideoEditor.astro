@@ -47,8 +47,8 @@
       <div class="opt-group">
         <label for="edit-format">Output format</label>
         <select id="edit-format">
-          <option value="mp4">MP4 (H.264)</option>
           <option value="webm">WebM (VP9)</option>
+          <option value="mp4">MP4 (H.264)</option>
           <option value="mov">MOV</option>
         </select>
       </div>
@@ -78,8 +78,10 @@
 </style>
 
 <script>
-  import { fmt, setStatus, makeOutputItem, setupDropzone, showChip } from '../lib/utils';
+  import { fmt, setStatus, makeOutputItem, setupDropzone, showChip, persistSelect } from '../lib/utils';
   import { trimVideo } from '../lib/video-edit';
+
+  persistSelect(document.getElementById('edit-format') as HTMLSelectElement);
 
   const dz    = document.getElementById('dz-edit')!;
   const input = document.getElementById('edit-input') as HTMLInputElement;

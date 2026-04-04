@@ -47,8 +47,8 @@
     <div class="opt-group">
       <label for="rec-format">Output format</label>
       <select id="rec-format">
-        <option value="mp4">MP4 (H.264)</option>
         <option value="webm">WebM (VP9)</option>
+        <option value="mp4">MP4 (H.264)</option>
       </select>
     </div>
   </div>
@@ -158,14 +158,24 @@
   .recording-item-info { flex: 1; }
   .recording-item-name { font-size: 0.875rem; font-weight: 500; }
   .recording-item-meta { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
-  .recording-item-actions { display: flex; gap: 6px; }
+  .recording-item-actions { display: flex; gap: 6px; align-items: center; }
   .conv-msg { font-size: 0.72rem; color: var(--accent); margin-top: 4px; }
+  .rec-thumb { width: 96px; height: 54px; border-radius: 4px; background: #111; display: block; flex-shrink: 0; }
+  .btn-delete {
+    background: none; border: 1.5px solid var(--border); border-radius: var(--r);
+    padding: 5px 7px; color: var(--muted); cursor: pointer;
+    transition: color .15s, border-color .15s; line-height: 0;
+  }
+  .btn-delete:hover { color: #ef4444; border-color: #ef4444; }
+  .btn-delete svg { width: 14px; height: 14px; }
 </style>
 
 <script>
-  import { fmt, setStatus, fmtTimeMSS } from '../lib/utils';
+  import { fmt, setStatus, fmtTimeMSS, persistSelect } from '../lib/utils';
   import { runCountdown, startElapsedTimer } from '../lib/audio-record';
   import { convertVideoRecording } from '../lib/video-record';
+
+  persistSelect(document.getElementById('rec-format') as HTMLSelectElement);
 
   document.querySelectorAll<HTMLButtonElement>('.source-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -360,6 +370,19 @@
     document.getElementById('pip-overlay')!.hidden = true;
   });
 
+  async function captureThumbnail(blob: Blob, canvas: HTMLCanvasElement) {
+    const url = URL.createObjectURL(blob);
+    const vid = document.createElement('video');
+    vid.src = url; vid.muted = true;
+    await new Promise<void>(res => vid.addEventListener('loadedmetadata', () => res(), { once: true }));
+    vid.currentTime = Math.max(0, vid.duration / 2);
+    await new Promise<void>(res => vid.addEventListener('seeked', () => res(), { once: true }));
+    canvas.width = vid.videoWidth; canvas.height = vid.videoHeight;
+    canvas.getContext('2d')!.drawImage(vid, 0, 0);
+    URL.revokeObjectURL(url);
+    canvas.hidden = false;
+  }
+
   function saveRecording() {
     const outFmt   = (document.getElementById('rec-format') as HTMLSelectElement).value;
     const duration = fmtTimeMSS(recSeconds);
@@ -374,6 +397,7 @@
     const sizeLabel  = converting ? '' : fmt(recordedChunks.reduce((a, b) => a + b.size, 0));
 
     item.innerHTML = `
+      <canvas class="rec-thumb" hidden style="width:96px;height:54px;border-radius:4px;background:#111;display:block;flex-shrink:0"></canvas>
       <div class="recording-item-info">
         <div class="recording-item-name">video-….${outFmt}</div>
         <div class="recording-item-meta">${sizeLabel}${sizeLabel ? ' · ' : ''}${duration}</div>
@@ -382,11 +406,14 @@
       <div class="recording-item-actions">
         <button class="btn-outline btn-sm" data-action="preview"${converting ? ' disabled' : ''}>Preview</button>
         <button class="btn-dl" data-action="download">${converting ? '<span class="spinner"></span> Converting…' : 'Download'}</button>
+        <button class="btn-delete" title="Delete recording"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
       </div>`;
 
     const dlBtn      = item.querySelector('[data-action=download]') as HTMLButtonElement;
     const previewBtn = item.querySelector('[data-action=preview]') as HTMLButtonElement;
     const msgEl      = item.querySelector('.conv-msg') as HTMLElement;
+    const thumbCanvas = item.querySelector('.rec-thumb') as HTMLCanvasElement;
+    const deleteBtn  = item.querySelector('.btn-delete') as HTMLButtonElement;
 
     let convDone = !converting;
 
@@ -406,6 +433,12 @@
       window.open(URL.createObjectURL(blob), '_blank');
     });
 
+    deleteBtn.addEventListener('click', () => {
+      if (!confirm('Delete this recording?')) return;
+      item.remove();
+      if (list.children.length === 0) document.getElementById('recordings-section')!.hidden = true;
+    });
+
     if (converting) {
       conversionPromise.then(({ blob, name }) => {
         convDone = true;
@@ -413,7 +446,10 @@
         previewBtn.disabled = false;
         item.querySelector('.recording-item-name')!.textContent = name;
         item.querySelector('.recording-item-meta')!.textContent = `${fmt(blob.size)} · ${duration}`;
+        captureThumbnail(blob, thumbCanvas).catch(() => {});
       }).catch(err => setStatus('status-rec', err.message, true));
+    } else {
+      conversionPromise.then(({ blob }) => captureThumbnail(blob, thumbCanvas)).catch(() => {});
     }
 
     list.prepend(item);

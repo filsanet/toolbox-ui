@@ -131,17 +131,29 @@
   .recordings-title { font-size: 0.875rem; font-weight: 600; margin-bottom: 12px; }
   .recordings-list { display: flex; flex-direction: column; gap: 8px; }
   .recording-item {
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: flex-start; gap: 10px;
     padding: 10px 14px; background: var(--surface);
     border: 1px solid var(--border); border-radius: var(--r);
   }
   .recording-item audio { flex: 1; height: 32px; }
   .conv-msg { font-size: 0.72rem; color: var(--accent); margin-top: 4px; }
+  .rec-waveform { width: 100%; height: 40px; display: block; margin-top: 6px; border-radius: 3px; }
+  .item-btns { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; padding-top: 2px; }
+  .btn-delete {
+    background: none; border: 1.5px solid var(--border); border-radius: var(--r);
+    padding: 5px 7px; color: var(--muted); cursor: pointer;
+    transition: color .15s, border-color .15s; line-height: 0;
+  }
+  .btn-delete:hover { color: #ef4444; border-color: #ef4444; }
+  .btn-delete svg { width: 14px; height: 14px; }
 </style>
 
 <script>
-  import { fmt, setStatus, fmtTimeMSS } from '../lib/utils';
+  import { fmt, setStatus, fmtTimeMSS, persistSelect } from '../lib/utils';
   import { runCountdown, startElapsedTimer, startWaveformViz, convertRecording } from '../lib/audio-record';
+  import { renderWaveform } from '../lib/audio-waveform';
+
+  persistSelect(document.getElementById('arec-format') as HTMLSelectElement);
 
   document.querySelectorAll<HTMLButtonElement>('.source-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -250,12 +262,18 @@
         <audio controls style="width:100%;height:32px" src="${webmUrl}"></audio>
         <div class="rec-meta">${sizeLabel}${sizeLabel ? ' · ' : ''}${duration}</div>
         <div class="conv-msg" hidden></div>
+        <canvas class="rec-waveform" hidden></canvas>
       </div>
-      <button class="btn-dl">${converting ? '<span class="spinner"></span> Converting…' : 'Download'}</button>`;
+      <div class="item-btns">
+        <button class="btn-dl">${converting ? '<span class="spinner"></span> Converting…' : 'Download'}</button>
+        <button class="btn-delete" title="Delete recording"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+      </div>`;
 
-    const dlBtn  = item.querySelector('.btn-dl') as HTMLButtonElement;
-    const metaEl = item.querySelector('.rec-meta') as HTMLElement;
-    const msgEl  = item.querySelector('.conv-msg') as HTMLElement;
+    const dlBtn        = item.querySelector('.btn-dl') as HTMLButtonElement;
+    const metaEl       = item.querySelector('.rec-meta') as HTMLElement;
+    const msgEl        = item.querySelector('.conv-msg') as HTMLElement;
+    const waveformCanvas = item.querySelector('.rec-waveform') as HTMLCanvasElement;
+    const deleteBtn    = item.querySelector('.btn-delete') as HTMLButtonElement;
 
     let convDone = !converting;
 
@@ -270,6 +288,12 @@
       Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }).click();
     });
 
+    deleteBtn.addEventListener('click', () => {
+      if (!confirm('Delete this recording?')) return;
+      item.remove();
+      if (list.children.length === 0) document.getElementById('audio-recordings-section')!.hidden = true;
+    });
+
     if (converting) {
       const audioEl = item.querySelector('audio')!;
       conversionPromise.then(({ blob, name }) => {
@@ -277,9 +301,18 @@
         dlBtn.textContent = 'Download';
         audioEl.src = URL.createObjectURL(blob);
         metaEl.textContent = `${name} · ${fmt(blob.size)} · ${duration}`;
+        renderWaveform(new File([blob], name, { type: blob.type }), waveformCanvas)
+          .then(() => { waveformCanvas.hidden = false; }).catch(() => {});
       }).catch(err => setStatus('status-arec', err.message, true));
     }
 
     list.prepend(item);
+
+    if (!converting) {
+      // Render after item is in the DOM so parentElement.clientWidth is non-zero
+      const rawBlob = new Blob(audioChunks, { type: 'audio/webm' });
+      renderWaveform(new File([rawBlob], 'recording.webm', { type: 'audio/webm' }), waveformCanvas)
+        .then(() => { waveformCanvas.hidden = false; }).catch(() => {});
+    }
   }
 </script>

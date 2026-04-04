@@ -50,6 +50,17 @@ export function makeOutputItem(name: string, size: string, blob?: Blob) {
   return item;
 }
 
+/**
+ * Restore a <select> value from localStorage and save on change.
+ * Key is derived from the element's id, so ids must be stable across pages.
+ */
+export function persistSelect(el: HTMLSelectElement): void {
+  const key = 'pref:' + el.id;
+  const saved = localStorage.getItem(key);
+  if (saved && [...el.options].some(o => o.value === saved)) el.value = saved;
+  el.addEventListener('change', () => localStorage.setItem(key, el.value));
+}
+
 export function setupDropzone(
   zone: HTMLElement,
   input: HTMLInputElement,
