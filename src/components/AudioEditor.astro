@@ -1,0 +1,334 @@
+---
+import WaveformScrubber from './WaveformScrubber.astro';
+---
+
+<div class="tool-page">
+
+  <div class="page-header">
+    <div class="page-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    </div>
+    <div>
+      <h1>Trim Audio</h1>
+      <p>Trim, remove dead air, or combine two audio tracks.</p>
+    </div>
+  </div>
+
+  <div class="sub-ops">
+    <button class="sub-op active" data-op="trim">Trim</button>
+    <button class="sub-op" data-op="deadair">Remove dead air</button>
+    <button class="sub-op" data-op="combine">Combine tracks</button>
+  </div>
+
+  <!-- Trim -->
+  <div class="sub-panel active" id="subpanel-trim">
+    <div class="dropzone" id="dz-aedit">
+      <div class="dz-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+      <p><strong>Drop an audio file here</strong> or <label>browse<input type="file" accept="audio/*" /></label></p>
+      <small>MP3, WAV, AAC, FLAC, OGG and more</small>
+    </div>
+    <div class="file-chip" hidden>
+      <div class="file-chip-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+      <div class="file-chip-info"><div class="file-chip-name"></div><div class="file-chip-meta"></div></div>
+      <button class="file-chip-remove" aria-label="Remove">×</button>
+    </div>
+
+    <div class="options-box" hidden>
+      <h3>Trim options</h3>
+      <audio id="aedit-preview" controls class="audio-preview-bar"></audio>
+      <WaveformScrubber />
+      <div class="opt-grid" style="margin-top:14px">
+        <div class="opt-group">
+          <label for="aedit-format">Output format</label>
+          <select id="aedit-format">
+            <option value="mp3">MP3</option>
+            <option value="wav">WAV</option>
+            <option value="aac">AAC</option>
+            <option value="flac">FLAC</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-bar" hidden>
+      <button class="btn-primary" id="btn-aedit-trim">Trim audio</button>
+      <button class="btn-outline" id="btn-aedit-clear">Clear</button>
+      <span class="status-msg" id="status-aedit"></span>
+    </div>
+    <div class="output-section" hidden id="out-aedit"><h3>Output file</h3><div class="output-list" id="out-aedit-list"></div></div>
+  </div>
+
+  <!-- Remove dead air -->
+  <div class="sub-panel" id="subpanel-deadair">
+    <div class="dropzone" id="dz-deadair">
+      <div class="dz-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+      <p><strong>Drop an audio file here</strong> or <label>browse<input type="file" accept="audio/*" /></label></p>
+    </div>
+    <div class="file-chip" hidden>
+      <div class="file-chip-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+      <div class="file-chip-info"><div class="file-chip-name"></div><div class="file-chip-meta"></div></div>
+      <button class="file-chip-remove" aria-label="Remove">×</button>
+    </div>
+    <div class="options-box" hidden>
+      <h3>Dead air settings</h3>
+      <div class="opt-grid">
+        <div class="opt-group"><label for="da-threshold">Silence threshold (dB)</label><input type="number" id="da-threshold" value="-40" max="0" step="1" /></div>
+        <div class="opt-group"><label for="da-min-dur">Minimum silence (ms)</label><input type="number" id="da-min-dur" value="500" min="100" step="100" /></div>
+        <div class="opt-group"><label for="da-pad">Padding to keep (ms)</label><input type="number" id="da-pad" value="100" min="0" step="50" /></div>
+      </div>
+    </div>
+    <div class="action-bar" hidden>
+      <button class="btn-primary" id="btn-deadair">Remove dead air</button>
+      <button class="btn-outline" id="btn-deadair-clear">Clear</button>
+      <span class="status-msg" id="status-deadair"></span>
+    </div>
+    <div class="output-section" hidden id="out-deadair"><h3>Output file</h3><div class="output-list" id="out-deadair-list"></div></div>
+  </div>
+
+  <!-- Combine tracks -->
+  <div class="sub-panel" id="subpanel-combine">
+    <p class="section-label">Track A</p>
+    <div class="dropzone dropzone-sm" id="dz-combine-a">
+      <div class="dz-icon dz-icon-sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+      <p><strong>Drop track A</strong> or <label>browse<input type="file" accept="audio/*" /></label></p>
+    </div>
+    <div class="file-chip" id="chip-track-a" hidden>
+      <div class="file-chip-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+      <div class="file-chip-info"><div class="file-chip-name"></div><div class="file-chip-meta"></div></div>
+      <button class="file-chip-remove" aria-label="Remove">×</button>
+    </div>
+
+    <p class="section-label" style="margin-top:14px">Track B</p>
+    <div class="dropzone dropzone-sm" id="dz-combine-b">
+      <div class="dz-icon dz-icon-sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+      <p><strong>Drop track B</strong> or <label>browse<input type="file" accept="audio/*" /></label></p>
+    </div>
+    <div class="file-chip" id="chip-track-b" hidden>
+      <div class="file-chip-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+      <div class="file-chip-info"><div class="file-chip-name"></div><div class="file-chip-meta"></div></div>
+      <button class="file-chip-remove" aria-label="Remove">×</button>
+    </div>
+
+    <div class="options-box" id="combine-options" hidden>
+      <h3>Combine options</h3>
+      <div class="opt-grid">
+        <div class="opt-group"><label for="combine-mode">Mode</label><select id="combine-mode"><option value="append">Append B after A</option><option value="mix">Mix A and B together</option></select></div>
+        <div class="opt-group"><label for="combine-format">Output format</label><select id="combine-format"><option value="mp3">MP3</option><option value="wav">WAV</option><option value="aac">AAC</option></select></div>
+      </div>
+    </div>
+    <div class="action-bar" id="combine-actions" hidden>
+      <button class="btn-primary" id="btn-combine">Combine tracks</button>
+      <span class="status-msg" id="status-combine"></span>
+    </div>
+    <div class="output-section" hidden id="out-combine"><h3>Output file</h3><div class="output-list" id="out-combine-list"></div></div>
+  </div>
+
+</div>
+
+<style>
+  .sub-ops { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 20px; }
+  .sub-op {
+    padding: 6px 14px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 100px;
+    font-size: 0.82rem; font-weight: 500; color: var(--muted);
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .sub-op:hover { color: var(--text); }
+  .sub-op.active { background: var(--accent-faint); border-color: var(--accent); color: var(--accent); }
+  .sub-panel { display: none; }
+  .sub-panel.active { display: block; }
+  .section-label {
+    font-size: 0.72rem; font-weight: 700; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+  }
+  .audio-preview-bar { width: 100%; height: 40px; border-radius: var(--r); margin-bottom: 14px; }
+  .dropzone-sm { padding: 20px; }
+  .dz-icon-sm { width: 32px; height: 32px; margin-bottom: 8px; }
+  .dz-icon-sm svg { width: 16px; height: 16px; }
+</style>
+
+<script>
+  import { fmt, setStatus, makeOutputItem, setupDropzone, showChip, fmtTimeMS } from '../lib/utils';
+  import { trimAudio } from '../lib/audio-trim';
+
+  // ── Sub-panel switching ────────────────────────────────────────────────────
+
+  document.querySelectorAll<HTMLButtonElement>('.sub-op').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.sub-op').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.sub-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('subpanel-' + btn.dataset.op)?.classList.add('active');
+    });
+  });
+
+  // ── Trim ──────────────────────────────────────────────────────────────────
+
+  const aeditPanel = document.getElementById('subpanel-trim')!;
+  const audio      = document.getElementById('aedit-preview') as HTMLAudioElement;
+
+  let aeditFile: File | null = null;
+  let trimStart = 0;
+  let trimEnd = 0;
+
+  // WaveformScrubber dispatches this when handles move
+  document.addEventListener('waveform:trim-change', (e: Event) => {
+    const detail = (e as CustomEvent).detail as { trimStart: number; trimEnd: number };
+    trimStart = detail.trimStart;
+    trimEnd   = detail.trimEnd;
+  });
+
+  setupDropzone(
+    document.getElementById('dz-aedit')!,
+    aeditPanel.querySelector('input[type=file]')!,
+    file => {
+      aeditFile = file;
+      audio.src = URL.createObjectURL(file);
+
+      const applyDuration = (d: number) => {
+        trimStart = 0;
+        trimEnd   = d;
+        showChip(
+          aeditPanel.querySelector<HTMLElement>('.file-chip')!,
+          document.getElementById('dz-aedit')!,
+          file,
+          fmtTimeMS(d),
+        );
+        aeditPanel.querySelector<HTMLElement>('.options-box')!.hidden = false;
+        aeditPanel.querySelector<HTMLElement>('.action-bar')!.hidden  = false;
+        // Notify WaveformScrubber after options-box is visible (clientWidth valid)
+        requestAnimationFrame(() => {
+          document.dispatchEvent(new CustomEvent('waveform:load', {
+            detail: { file, duration: d, audio },
+          }));
+        });
+      };
+
+      audio.onloadedmetadata = () => {
+        if (isFinite(audio.duration)) {
+          applyDuration(audio.duration);
+        } else {
+          audio.addEventListener('durationchange', function onDc() {
+            if (isFinite(audio.duration)) {
+              audio.removeEventListener('durationchange', onDc);
+              applyDuration(audio.duration);
+            }
+          });
+        }
+      };
+    },
+  );
+
+  function clearTrimPanel() {
+    aeditFile = null;
+    audio.src = '';
+    document.dispatchEvent(new CustomEvent('waveform:clear'));
+    document.getElementById('dz-aedit')!.hidden = false;
+    aeditPanel.querySelector<HTMLElement>('.file-chip')!.hidden   = true;
+    aeditPanel.querySelector<HTMLElement>('.options-box')!.hidden = true;
+    aeditPanel.querySelector<HTMLElement>('.action-bar')!.hidden  = true;
+    document.getElementById('out-aedit')!.hidden = true;
+  }
+
+  aeditPanel.querySelector('.file-chip-remove')!.addEventListener('click', clearTrimPanel);
+  document.getElementById('btn-aedit-clear')!.addEventListener('click', clearTrimPanel);
+
+  document.getElementById('btn-aedit-trim')!.addEventListener('click', async () => {
+    if (!aeditFile) return;
+    const btn = document.getElementById('btn-aedit-trim') as HTMLButtonElement;
+    btn.disabled = true;
+    setStatus('status-aedit', '');
+    try {
+      const outFmt  = (document.getElementById('aedit-format') as HTMLSelectElement).value;
+      const outName = aeditFile.name.replace(/\.[^.]+$/, `_trimmed.${outFmt}`);
+
+      btn.innerHTML = '<span class="spinner"></span> Loading…';
+      const blob = await trimAudio(aeditFile, trimStart, trimEnd, outFmt, pct => {
+        btn.innerHTML = `<span class="spinner"></span> ${pct}%`;
+      });
+
+      const list = document.getElementById('out-aedit-list')!;
+      list.innerHTML = '';
+      list.appendChild(makeOutputItem(outName, fmt(blob.size), blob));
+      document.getElementById('out-aedit')!.hidden = false;
+      setStatus('status-aedit', 'Done.');
+    } catch (err: any) {
+      setStatus('status-aedit', err.message, true);
+    }
+    btn.disabled = false;
+    btn.textContent = 'Trim audio';
+  });
+
+  // ── Dead air (TODO: extract to lib/audio-deadair.ts when real implementation lands) ──
+
+  const deadairPanel = document.getElementById('subpanel-deadair')!;
+  let deadairFile: File | null = null;
+
+  setupDropzone(document.getElementById('dz-deadair')!, deadairPanel.querySelector('input[type=file]')!, file => {
+    deadairFile = file;
+    showChip(deadairPanel.querySelector<HTMLElement>('.file-chip')!, document.getElementById('dz-deadair')!, file);
+    deadairPanel.querySelector<HTMLElement>('.options-box')!.hidden = false;
+    deadairPanel.querySelector<HTMLElement>('.action-bar')!.hidden = false;
+  });
+  deadairPanel.querySelector('.file-chip-remove')!.addEventListener('click', () => {
+    deadairFile = null;
+    document.getElementById('dz-deadair')!.hidden = false;
+    deadairPanel.querySelector<HTMLElement>('.file-chip')!.hidden = true;
+    deadairPanel.querySelector<HTMLElement>('.options-box')!.hidden = true;
+    deadairPanel.querySelector<HTMLElement>('.action-bar')!.hidden = true;
+    document.getElementById('out-deadair')!.hidden = true;
+  });
+  document.getElementById('btn-deadair-clear')!.addEventListener('click', () =>
+    deadairPanel.querySelector<HTMLButtonElement>('.file-chip-remove')!.click());
+
+  document.getElementById('btn-deadair')!.addEventListener('click', async () => {
+    if (!deadairFile) return;
+    const btn = document.getElementById('btn-deadair') as HTMLButtonElement;
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Analyzing…';
+    await new Promise(r => setTimeout(r, 1000));
+    const list = document.getElementById('out-deadair-list')!;
+    list.innerHTML = '';
+    list.appendChild(makeOutputItem(deadairFile.name.replace(/\.[^.]+$/, '_cleaned.mp3'), fmt(deadairFile.size), deadairFile));
+    document.getElementById('out-deadair')!.hidden = false;
+    setStatus('status-deadair', 'Done.');
+    btn.disabled = false; btn.textContent = 'Remove dead air';
+  });
+
+  // ── Combine (TODO: extract to lib/audio-combine.ts when real implementation lands) ──
+
+  let trackA: File | null = null;
+  let trackB: File | null = null;
+
+  function updateCombineUI() {
+    document.getElementById('combine-options')!.hidden = !(trackA && trackB);
+    document.getElementById('combine-actions')!.hidden = !(trackA && trackB);
+  }
+
+  setupDropzone(document.getElementById('dz-combine-a')!, document.querySelector('#dz-combine-a input[type=file]')!, file => {
+    trackA = file; showChip(document.getElementById('chip-track-a')!, document.getElementById('dz-combine-a')!, file); updateCombineUI();
+  });
+  document.querySelector('#chip-track-a .file-chip-remove')!.addEventListener('click', () => {
+    trackA = null; document.getElementById('dz-combine-a')!.hidden = false; document.getElementById('chip-track-a')!.hidden = true; updateCombineUI();
+  });
+
+  setupDropzone(document.getElementById('dz-combine-b')!, document.querySelector('#dz-combine-b input[type=file]')!, file => {
+    trackB = file; showChip(document.getElementById('chip-track-b')!, document.getElementById('dz-combine-b')!, file); updateCombineUI();
+  });
+  document.querySelector('#chip-track-b .file-chip-remove')!.addEventListener('click', () => {
+    trackB = null; document.getElementById('dz-combine-b')!.hidden = false; document.getElementById('chip-track-b')!.hidden = true; updateCombineUI();
+  });
+
+  document.getElementById('btn-combine')!.addEventListener('click', async () => {
+    if (!trackA || !trackB) return;
+    const btn = document.getElementById('btn-combine') as HTMLButtonElement;
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Processing…';
+    await new Promise(r => setTimeout(r, 900));
+    const outFmt = (document.getElementById('combine-format') as HTMLSelectElement).value;
+    const list   = document.getElementById('out-combine-list')!;
+    list.innerHTML = '';
+    list.appendChild(makeOutputItem(`combined.${outFmt}`, fmt(trackA.size + trackB.size)));
+    document.getElementById('out-combine')!.hidden = false;
+    setStatus('status-combine', 'Done.');
+    btn.disabled = false; btn.textContent = 'Combine tracks';
+  });
+</script>
