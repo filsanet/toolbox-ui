@@ -1,6 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
 
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
 const groups = [
   {
     label: 'PDF Tools',
@@ -116,7 +118,7 @@ const groups = [
         <h2 class="group-label">{group.label}</h2>
         <div class="grid">
           {group.tools.map(tool => (
-            <a href={tool.href} class="card">
+            <a href={`${base}${tool.href}`} class="card">
               <div class="card-top">
                 <div class="card-icon" set:html={tool.icon} />
                 <span class="card-arrow" aria-hidden="true">→</span>

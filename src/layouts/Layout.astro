@@ -4,23 +4,24 @@ interface Props {
   back?: boolean;
 }
 const { title, back = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="/favicon.ico" />
+  <link rel="icon" href={`${base}/favicon.ico`} />
   <title>{title} — Toolbox</title>
 </head>
 <body>
   <header>
     <div class="nav">
-      <a href="/" class="brand">
+      <a href={`${base}/`} class="brand">
         <span class="brand-mark" aria-hidden="true"></span>
         Toolbox
       </a>
-      { back && <a href="/" class="nav-back">← All tools</a> }
+      { back && <a href={`${base}/`} class="nav-back">← All tools</a> }
     </div>
   </header>
   <main><slot /></main>
