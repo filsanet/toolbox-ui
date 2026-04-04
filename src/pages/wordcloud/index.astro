@@ -40,7 +40,7 @@ import Layout from '../../layouts/Layout.astro';
         <!-- Japanese notice (shown when JP selected) -->
         <div class="jp-notice" id="jp-notice" hidden>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          Japanese mode uses <strong>kuromoji.js</strong> for word segmentation (tokenizer dictionary ~10 MB, loaded on first use).
+          Japanese mode uses the browser's built-in <strong>Intl.Segmenter</strong> for word segmentation — no extra downloads needed.
         </div>
 
         <div class="section-card">
@@ -242,29 +242,6 @@ import Layout from '../../layouts/Layout.astro';
     return WordCloud;
   }
 
-  // ── kuromoji (Japanese tokenizer, loaded lazily) ──
-  // npm install kuromoji  OR  CDN: https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js
-  let kuromojiTokenizer: any = null;
-  async function getKuromoji(): Promise<any> {
-    if (kuromojiTokenizer) return kuromojiTokenizer;
-    await new Promise<void>((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js';
-      s.onload = resolve;
-      s.onerror = reject;
-      document.head.appendChild(s);
-    });
-    return new Promise((resolve, reject) => {
-      (window as any).kuromoji.builder({
-        dicPath: 'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict',
-      }).build((err: any, tokenizer: any) => {
-        if (err) { reject(err); return; }
-        kuromojiTokenizer = tokenizer;
-        resolve(tokenizer);
-      });
-    });
-  }
-
   // ── Stop words ──
   const EN_STOPS = new Set([
     'the','and','is','in','it','of','to','a','an','that','this','was','for',
@@ -345,17 +322,12 @@ import Layout from '../../layouts/Layout.astro';
     const freq: Record<string, number> = {};
 
     if (lang === 'ja') {
-      setStatus('status-wc', 'Loading Japanese tokenizer…');
-      const tokenizer = await getKuromoji();
-      const tokens = tokenizer.tokenize(text);
-      for (const t of tokens) {
-        const pos = t.pos;
-        // Keep nouns (名詞), verbs (動詞), adjectives (形容詞)
-        if (!['名詞', '動詞', '形容詞'].includes(pos)) continue;
-        const word = t.basic_form === '*' ? t.surface_form : t.basic_form;
-        if (word.length < 2) continue;
-        if (JA_STOPS.has(word) || extraStops.has(word)) continue;
-        freq[word] = (freq[word] ?? 0) + 1;
+      const segmenter = new Intl.Segmenter('ja', { granularity: 'word' });
+      for (const { segment, isWordLike } of segmenter.segment(text)) {
+        if (!isWordLike) continue;
+        if (segment.length < 2) continue;
+        if (JA_STOPS.has(segment) || extraStops.has(segment)) continue;
+        freq[segment] = (freq[segment] ?? 0) + 1;
       }
     } else {
       const words = text.toLowerCase().match(/[a-z']+/g) ?? [];
