@@ -5,8 +5,10 @@ interface Props {
   label: string;
   hint?: string;
   small?: boolean;
+  /** Accept multiple files. Dropzone stays visible; dispatches { files } instead of { file }; no chip. */
+  multiple?: boolean;
 }
-const { id, accept, label, hint, small } = Astro.props;
+const { id, accept, label, hint, small, multiple } = Astro.props;
 const chipId = `${id}-chip`;
 ---
 
@@ -15,6 +17,7 @@ const chipId = `${id}-chip`;
   id={id}
   data-dropzone
   data-chip-id={chipId}
+  data-multiple={multiple ? 'true' : undefined}
 >
   <div class:list={['dz-icon', small && 'dz-icon-sm']}>
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -23,27 +26,29 @@ const chipId = `${id}-chip`;
       <line x1="12" y1="3" x2="12" y2="15"/>
     </svg>
   </div>
-  <p><strong set:html={label} /> or <label>browse<input type="file" accept={accept} /></label></p>
+  <p><strong set:html={label} /> or <label>browse<input type="file" accept={accept} multiple={multiple || undefined} /></label></p>
   {hint && <small>{hint}</small>}
 </div>
 
-<div class="file-chip" id={chipId} hidden>
-  <div class="file-chip-icon"><slot name="chip-icon" /></div>
-  <div class="file-chip-info">
-    <div class="file-chip-name"></div>
-    <div class="file-chip-meta"></div>
+{!multiple && (
+  <div class="file-chip" id={chipId} hidden>
+    <div class="file-chip-icon"><slot name="chip-icon" /></div>
+    <div class="file-chip-info">
+      <div class="file-chip-name"></div>
+      <div class="file-chip-meta"></div>
+    </div>
+    <button class="file-chip-remove" aria-label="Remove">×</button>
   </div>
-  <button class="file-chip-remove" aria-label="Remove">×</button>
-</div>
+)}
 
 <script>
   import { fmt } from '../lib/utils';
 
-  // Runs once per page; initialises every FileDropzone instance present.
   document.querySelectorAll<HTMLElement>('[data-dropzone]').forEach(dz => {
-    const chipId = dz.dataset.chipId!;
-    const chip   = document.getElementById(chipId)!;
-    const input  = dz.querySelector('input[type=file]') as HTMLInputElement;
+    const chipId  = dz.dataset.chipId!;
+    const isMulti = dz.dataset.multiple === 'true';
+    const chip    = isMulti ? null : document.getElementById(chipId);
+    const input   = dz.querySelector('input[type=file]') as HTMLInputElement;
 
     dz.addEventListener('click', e => {
       if (!(e.target as HTMLElement).closest('label')) input.click();
@@ -55,19 +60,30 @@ const chipId = `${id}-chip`;
     dz.addEventListener('drop', e => {
       e.preventDefault();
       dz.classList.remove('over');
-      if (e.dataTransfer?.files[0]) pick(e.dataTransfer.files[0]);
+      const files = Array.from(e.dataTransfer?.files ?? []);
+      if (!files.length) return;
+      isMulti ? pickMultiple(files) : pickSingle(files[0]);
     });
-    input.addEventListener('change', () => { if (input.files?.[0]) pick(input.files[0]); });
+    input.addEventListener('change', () => {
+      const files = Array.from(input.files ?? []);
+      if (!files.length) return;
+      if (isMulti) { pickMultiple(files); input.value = ''; }
+      else pickSingle(files[0]);
+    });
 
-    function pick(file: File) {
+    function pickSingle(file: File) {
       dz.hidden = true;
-      chip.hidden = false;
-      chip.querySelector<HTMLElement>('.file-chip-name')!.textContent = file.name;
-      chip.querySelector<HTMLElement>('.file-chip-meta')!.textContent = fmt(file.size);
+      chip!.hidden = false;
+      chip!.querySelector<HTMLElement>('.file-chip-name')!.textContent = file.name;
+      chip!.querySelector<HTMLElement>('.file-chip-meta')!.textContent = fmt(file.size);
       dz.dispatchEvent(new CustomEvent('dropzone:change', { detail: { file }, bubbles: true }));
     }
 
-    chip.querySelector('.file-chip-remove')!.addEventListener('click', () => {
+    function pickMultiple(files: File[]) {
+      dz.dispatchEvent(new CustomEvent('dropzone:change', { detail: { files }, bubbles: true }));
+    }
+
+    chip?.querySelector('.file-chip-remove')!.addEventListener('click', () => {
       chip.hidden = true;
       dz.hidden = false;
       input.value = '';

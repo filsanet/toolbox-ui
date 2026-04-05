@@ -32,4 +32,4 @@ src/lib/__screenshots__/
 
 # claude local settings (personal overrides)
 .claude/settings.local.json
-.claude/settings.json.bad
+.claude/worktrees/

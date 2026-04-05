@@ -1,6 +1,7 @@
 ---
 import '../styles/pdf-shared.css';
 import PageGrid from './PageGrid.astro';
+import FileDropzone from './FileDropzone.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
@@ -17,59 +18,23 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </div>
   </div>
 
-  <!-- Source mode tabs -->
-  <div class="tab-bar">
-    <button class="tab active" id="tab-pdf" data-mode="pdf">PDF</button>
-    <button class="tab" id="tab-image" data-mode="image">Image</button>
+  <!-- Single dropzone for PDF or image -->
+  <FileDropzone id="dz-ocr" accept=".pdf,image/jpeg,image/png,image/gif" label="Drop a PDF or image here" hint="PDF, JPEG, PNG, GIF">
+    <svg slot="chip-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+    </svg>
+  </FileDropzone>
+
+  <!-- PDF section (shown when a PDF is loaded) -->
+  <div id="pdf-section" hidden>
+    <PageGrid />
   </div>
 
-  <!-- ── PDF mode ── -->
-  <div id="mode-pdf">
-    <div class="dropzone" id="dz-pdf">
-      <div class="dz-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="17 8 12 3 7 8"/>
-          <line x1="12" y1="3" x2="12" y2="15"/>
-        </svg>
-      </div>
-      <p><strong>Drop a PDF here</strong> or <label>browse<input type="file" id="pdf-input" accept=".pdf" /></label></p>
-      <small>PDF files only</small>
-    </div>
-
-    <div id="doc-view" hidden>
-      <div class="doc-bar">
-        <div class="doc-bar-left">
-          <div class="file-chip-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-              <polyline points="14 2 14 8 20 8"/>
-            </svg>
-          </div>
-          <div>
-            <div class="doc-name" id="doc-name"></div>
-            <div class="doc-meta" id="doc-meta"></div>
-          </div>
-        </div>
-        <button class="btn-outline btn-sm" id="btn-change-pdf">Change file</button>
-      </div>
-      <PageGrid />
-    </div>
-  </div>
-
-  <!-- ── Image mode ── -->
-  <div id="mode-image" hidden>
-    <div class="img-file-list" id="img-file-list"></div>
-    <div class="dropzone dropzone-sm" id="dz-img">
-      <div class="dz-icon dz-icon-sm">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="18" height="18" rx="2"/>
-          <circle cx="8.5" cy="8.5" r="1.5"/>
-          <polyline points="21 15 16 10 5 21"/>
-        </svg>
-      </div>
-      <p><strong>Drop images here</strong> or <label>browse<input type="file" id="img-input" accept="image/jpeg,image/png,image/gif" multiple /></label></p>
-      <small>JPEG, PNG, GIF — multiple files supported</small>
+  <!-- Image section (shown when an image is loaded) -->
+  <div id="img-section" hidden>
+    <div class="img-preview-wrap">
+      <img id="img-preview" alt="Preview" />
     </div>
   </div>
 
@@ -114,32 +79,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <script>
   import { setStatus, pdfState, getTesseract,
-           getPDFJS, setupChangePDF, setupSelectAllNone,
+           getPDFJS, setupSelectAllNone,
            updateSelectionCount, renderThumbs, fmt } from '../lib/pdf-shared';
 
-  // ── Mode switching ────────────────────────────────────────────────────────────
+  // ── Active file ───────────────────────────────────────────────────────────────
 
-  let activeMode: 'pdf' | 'image' = 'pdf';
-
-  document.querySelectorAll<HTMLButtonElement>('.tab[data-mode]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab[data-mode]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeMode = btn.dataset.mode as 'pdf' | 'image';
-      document.getElementById('mode-pdf')!.hidden   = activeMode !== 'pdf';
-      document.getElementById('mode-image')!.hidden = activeMode !== 'image';
-    });
-  });
-
-  // ── PDF dropzone ──────────────────────────────────────────────────────────────
+  let activeFile: { file: File; type: 'pdf' | 'image' } | null = null;
 
   async function loadPDF(file: File) {
-    document.getElementById('dz-pdf')!.hidden = true;
     document.getElementById('thumb-loading')!.hidden = false;
-    document.getElementById('doc-view')!.hidden = false;
+    document.getElementById('pdf-section')!.hidden = false;
     document.getElementById('page-grid')!.innerHTML = '';
-    document.getElementById('doc-name')!.textContent = file.name;
-    document.getElementById('doc-meta')!.textContent = fmt(file.size);
     document.dispatchEvent(new CustomEvent('page-grid:expand'));
 
     try {
@@ -147,7 +97,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       pdfState.pdfFile = file;
       pdfState.pdfDoc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
       const n = pdfState.pdfDoc.numPages;
-      document.getElementById('doc-meta')!.textContent = `${fmt(file.size)} · ${n} pages`;
+      const chipMeta = document.querySelector('#dz-ocr-chip .file-chip-meta');
+      if (chipMeta) chipMeta.textContent = `${fmt(file.size)} · ${n} pages`;
       pdfState.selectedPages = new Set(Array.from({ length: n }, (_, i) => i + 1));
       await renderThumbs(n);
       updateSelectionCount();
@@ -158,70 +109,44 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     }
   }
 
-  const dzPdf  = document.getElementById('dz-pdf')!;
-  const pdfIn  = document.getElementById('pdf-input') as HTMLInputElement;
+  document.getElementById('dz-ocr')!.addEventListener('dropzone:change', async (e: any) => {
+    const file: File = e.detail.file;
+    // Reset both sections
+    document.getElementById('pdf-section')!.hidden = true;
+    document.getElementById('img-section')!.hidden = true;
+    pdfState.pdfDoc = null; pdfState.pdfFile = null; pdfState.selectedPages.clear();
+    document.getElementById('page-grid')!.innerHTML = '';
 
-  dzPdf.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('label')) pdfIn.click(); });
-  dzPdf.addEventListener('dragover',  e => { e.preventDefault(); dzPdf.classList.add('over'); });
-  dzPdf.addEventListener('dragleave', e => { if (!dzPdf.contains(e.relatedTarget as Node)) dzPdf.classList.remove('over'); });
-  dzPdf.addEventListener('drop', e => {
-    e.preventDefault(); dzPdf.classList.remove('over');
-    const f = e.dataTransfer?.files[0]; if (f) loadPDF(f);
-  });
-  pdfIn.addEventListener('change', () => { if (pdfIn.files?.[0]) loadPDF(pdfIn.files[0]); });
-
-  setupChangePDF();
-  setupSelectAllNone();
-
-  // ── Image dropzone ────────────────────────────────────────────────────────────
-
-  const imgFiles: File[] = [];
-
-  function renderImgList() {
-    const list = document.getElementById('img-file-list')!;
-    list.innerHTML = '';
-    imgFiles.forEach((f, i) => {
-      const item = document.createElement('div');
-      item.className = 'merge-item';
-      item.innerHTML = `<span class="merge-item-name">${f.name}</span><span class="merge-item-size">${fmt(f.size)}</span><button class="remove-btn" data-i="${i}">×</button>`;
-      item.querySelector('.remove-btn')!.addEventListener('click', () => {
-        imgFiles.splice(i, 1);
-        renderImgList();
-      });
-      list.appendChild(item);
-    });
-  }
-
-  const dzImg = document.getElementById('dz-img')!;
-  const imgIn = document.getElementById('img-input') as HTMLInputElement;
-
-  dzImg.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('label')) imgIn.click(); });
-  dzImg.addEventListener('dragover',  e => { e.preventDefault(); dzImg.classList.add('over'); });
-  dzImg.addEventListener('dragleave', e => { if (!dzImg.contains(e.relatedTarget as Node)) dzImg.classList.remove('over'); });
-  dzImg.addEventListener('drop', e => {
-    e.preventDefault(); dzImg.classList.remove('over');
-    for (const f of Array.from(e.dataTransfer?.files ?? [])) {
-      if (f.type.startsWith('image/')) imgFiles.push(f);
+    if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
+      activeFile = { file, type: 'pdf' };
+      await loadPDF(file);
+    } else {
+      activeFile = { file, type: 'image' };
+      const preview = document.getElementById('img-preview') as HTMLImageElement;
+      preview.src = URL.createObjectURL(file);
+      document.getElementById('img-section')!.hidden = false;
     }
-    renderImgList();
   });
-  imgIn.addEventListener('change', () => {
-    for (const f of Array.from(imgIn.files ?? [])) imgFiles.push(f);
-    renderImgList();
-    imgIn.value = '';
+
+  document.getElementById('dz-ocr')!.addEventListener('dropzone:clear', () => {
+    activeFile = null;
+    pdfState.pdfDoc = null; pdfState.pdfFile = null; pdfState.selectedPages.clear();
+    document.getElementById('page-grid')!.innerHTML = '';
+    document.getElementById('pdf-section')!.hidden = true;
+    document.getElementById('img-section')!.hidden = true;
+    const preview = document.getElementById('img-preview') as HTMLImageElement;
+    if (preview.src) { URL.revokeObjectURL(preview.src); preview.src = ''; }
   });
+
+  setupSelectAllNone();
 
   // ── OCR ───────────────────────────────────────────────────────────────────────
 
   document.getElementById('btn-ocr')!.addEventListener('click', async () => {
-    if (activeMode === 'pdf') {
+    if (!activeFile) { setStatus('status-ocr', 'No file loaded.', true); return; }
+    if (activeFile.type === 'pdf') {
       if (!pdfState.pdfDoc || pdfState.selectedPages.size === 0) {
         setStatus('status-ocr', pdfState.selectedPages.size === 0 ? 'No pages selected.' : 'No PDF loaded.', true);
-        return;
-      }
-    } else {
-      if (imgFiles.length === 0) {
-        setStatus('status-ocr', 'No images added.', true);
         return;
       }
     }
@@ -243,7 +168,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     type RowRefs = { canvas: HTMLCanvasElement; textarea: HTMLTextAreaElement; statusEl: HTMLElement; copyBtn: HTMLButtonElement };
     const rows: RowRefs[] = [];
 
-    if (activeMode === 'pdf') {
+    if (activeFile.type === 'pdf') {
       const pages = Array.from(pdfState.selectedPages).sort((a: number, b: number) => a - b);
       for (const pageNum of pages) {
         const row = buildOcrRow(`Page ${pageNum}`);
@@ -278,41 +203,38 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       }
 
     } else {
-      // Image mode
-      for (const f of imgFiles) {
-        const row = buildOcrRow(f.name);
-        resultsEl.appendChild(row.el);
-        rows.push(row.refs);
-      }
+      // Image mode — single file
+      const imgFile = activeFile.file;
+      const row = buildOcrRow(imgFile.name);
+      resultsEl.appendChild(row.el);
+      rows.push(row.refs);
 
       try {
         const { createWorker } = await getTesseract();
         const worker = await createWorker(lang, 1, tesseractOpts());
 
-        for (let i = 0; i < imgFiles.length; i++) {
-          const { canvas, textarea, statusEl, copyBtn } = rows[i];
-          setStatus('status-ocr', `Processing image ${i + 1} of ${imgFiles.length}…`);
-          statusEl.textContent = 'Loading…';
+        const { canvas, textarea, statusEl, copyBtn } = rows[0];
+        setStatus('status-ocr', 'Processing image…');
+        statusEl.textContent = 'Loading…';
 
-          await new Promise<void>((resolve, reject) => {
-            const img = new Image();
-            img.onload = () => {
-              canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
-              canvas.getContext('2d')!.drawImage(img, 0, 0);
-              URL.revokeObjectURL(img.src);
-              resolve();
-            };
-            img.onerror = reject;
-            img.src = URL.createObjectURL(imgFiles[i]);
-          });
+        await new Promise<void>((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+            canvas.getContext('2d')!.drawImage(img, 0, 0);
+            URL.revokeObjectURL(img.src);
+            resolve();
+          };
+          img.onerror = reject;
+          img.src = URL.createObjectURL(imgFile);
+        });
 
-          statusEl.textContent = 'Recognizing…';
-          const { data: { text } } = await worker.recognize(canvas);
-          fillRow(textarea, statusEl, copyBtn, text.trim());
-        }
+        statusEl.textContent = 'Recognizing…';
+        const { data: { text } } = await worker.recognize(canvas);
+        fillRow(textarea, statusEl, copyBtn, text.trim());
 
         await worker.terminate();
-        setStatus('status-ocr', `Done — ${imgFiles.length} image${imgFiles.length === 1 ? '' : 's'} processed.`);
+        setStatus('status-ocr', 'Done — 1 image processed.');
       } catch (err: any) {
         setStatus('status-ocr', err.message, true);
       }
@@ -397,10 +319,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   document.getElementById('btn-save-txt')!.addEventListener('click', () => {
     const text = getAllText();
     if (!text) return;
+    const baseName = activeFile?.file.name.replace(/\.[^.]+$/, '') ?? 'extracted-text';
     const blob = new Blob([text], { type: 'text/plain' });
     const a = Object.assign(document.createElement('a'), {
       href: URL.createObjectURL(blob),
-      download: 'extracted-text.txt',
+      download: `${baseName}-OCR.txt`,
     });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -418,11 +341,23 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <style>
   .ocr-opts { margin-top: 20px; }
 
-  .img-file-list {
+  .img-preview-wrap {
+    margin: 12px 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    max-height: 300px;
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-bottom: 10px;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface);
+  }
+
+  .img-preview-wrap img {
+    max-width: 100%;
+    max-height: 300px;
+    object-fit: contain;
+    display: block;
   }
 
   .ocr-bulk-bar {

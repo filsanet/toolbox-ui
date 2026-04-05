@@ -59,19 +59,18 @@ export function updateSelectionCount() {
 
 export async function loadPDF(file: File) {
   document.dispatchEvent(new CustomEvent('page-grid:expand'));
-  document.getElementById('dz-pdf')!.hidden = true;
   document.getElementById('thumb-loading')!.hidden = false;
   document.getElementById('doc-view')!.hidden = false;
   document.getElementById('page-grid')!.innerHTML = '';
-  document.getElementById('doc-name')!.textContent = file.name;
-  document.getElementById('doc-meta')!.textContent = fmt(file.size);
 
   try {
     const lib = await getPDFJS();
     pdfState.pdfFile = file;
     pdfState.pdfDoc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
     const n = pdfState.pdfDoc.numPages;
-    document.getElementById('doc-meta')!.textContent = `${fmt(file.size)} · ${n} pages`;
+    // Update the FileDropzone chip meta with the page count
+    const chipMeta = document.querySelector('#dz-pdf-chip .file-chip-meta');
+    if (chipMeta) chipMeta.textContent = `${fmt(file.size)} · ${n} pages`;
     pdfState.selectedPages = new Set(Array.from({ length: n }, (_, i) => i + 1));
     await renderThumbs(n);
     updateSelectionCount();
@@ -130,36 +129,6 @@ export async function renderThumbs(n: number) {
 }
 
 // ── Wiring helpers ────────────────────────────────────────────────────────────
-
-export function setupPDFDropzone() {
-  const dz    = document.getElementById('dz-pdf')!;
-  const input = document.getElementById('pdf-input') as HTMLInputElement;
-
-  dz.addEventListener('click', e => {
-    if (!(e.target as HTMLElement).closest('label')) input.click();
-  });
-  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
-  dz.addEventListener('dragleave', e => {
-    if (!dz.contains(e.relatedTarget as Node)) dz.classList.remove('over');
-  });
-  dz.addEventListener('drop', e => {
-    e.preventDefault(); dz.classList.remove('over');
-    const f = e.dataTransfer?.files[0];
-    if (f) loadPDF(f);
-  });
-  input.addEventListener('change', () => { if (input.files?.[0]) loadPDF(input.files[0]); });
-}
-
-export function setupChangePDF() {
-  document.getElementById('btn-change-pdf')!.addEventListener('click', () => {
-    pdfState.pdfDoc = null;
-    pdfState.pdfFile = null;
-    pdfState.selectedPages.clear();
-    document.getElementById('doc-view')!.hidden = true;
-    document.getElementById('dz-pdf')!.hidden = false;
-    (document.getElementById('pdf-input') as HTMLInputElement).value = '';
-  });
-}
 
 export function setupSelectAllNone() {
   document.getElementById('btn-select-all')!.addEventListener('click', () => {
