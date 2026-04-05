@@ -123,7 +123,19 @@ import FileDropzone from './FileDropzone.astro';
   import { fmt, setStatus, makeOutputItem, fmtTimeMS, persistSelect } from '../lib/utils';
   import { trimAudio } from '../lib/audio-trim';
 
-  persistSelect(document.getElementById('aedit-format') as HTMLSelectElement);
+  const aeditFormatSel = document.getElementById('aedit-format') as HTMLSelectElement;
+  persistSelect(aeditFormatSel);
+
+  // Disable AAC if the browser can't encode it (e.g. Chrome on Linux)
+  AudioEncoder.isConfigSupported({ codec: 'mp4a.40.2', sampleRate: 44100, numberOfChannels: 2, bitrate: 128_000 })
+    .then(({ supported }) => {
+      if (!supported) {
+        const opt = aeditFormatSel.querySelector<HTMLOptionElement>('option[value="aac"]')!;
+        opt.disabled = true;
+        opt.textContent = 'AAC (not supported in this browser)';
+        if (aeditFormatSel.value === 'aac') aeditFormatSel.value = 'mp3';
+      }
+    }).catch(() => {});
 
   // ── Sub-panel switching ────────────────────────────────────────────────────
 

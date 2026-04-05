@@ -68,6 +68,17 @@ import FileDropzone from '../../../components/FileDropzone.astro';
 
   persistSelect(formatSel);
 
+  // Disable AAC option if the browser can't encode it (e.g. Chrome on Linux)
+  AudioEncoder.isConfigSupported({ codec: 'mp4a.40.2', sampleRate: 44100, numberOfChannels: 2, bitrate: 128_000 })
+    .then(({ supported }) => {
+      if (!supported) {
+        const opt = formatSel.querySelector<HTMLOptionElement>('option[value="aac"]')!;
+        opt.disabled = true;
+        opt.textContent = 'AAC (not supported in this browser)';
+        if (formatSel.value === 'aac') formatSel.value = 'mp3';
+      }
+    }).catch(() => {});
+
   // Show/hide MP3 bitrate option based on selected format
   function updateBitrateVisibility() {
     bitrateGrp.hidden = formatSel.value !== 'mp3';
