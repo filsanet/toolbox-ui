@@ -38,22 +38,57 @@ import PdfViewer from './PdfViewer.astro';
 </PdfViewer>
 
 <script>
-  import { setStatus, makeOutputItem, pdfState, runStub } from '../lib/pdf-shared';
+  import { fmt, setStatus, makeOutputItem, pdfState } from '../lib/pdf-shared';
+  import { splitPDF } from '../lib/pdf-split';
 
-  document.getElementById('split-mode')!.addEventListener('change', e => {
-    const v = (e.target as HTMLSelectElement).value;
+  const modeSelect = document.getElementById('split-mode') as HTMLSelectElement;
+
+  modeSelect.addEventListener('change', () => {
+    const v = modeSelect.value;
     document.getElementById('split-chunk-opt')!.hidden  = v !== 'chunk';
     document.getElementById('split-groups-opt')!.hidden = v !== 'groups';
   });
 
-  document.getElementById('btn-split')!.addEventListener('click', () => {
+  document.getElementById('btn-split')!.addEventListener('click', async () => {
+    if (!pdfState.pdfDoc || !pdfState.pdfFile) {
+      setStatus('status-split', 'No PDF loaded.', true);
+      return;
+    }
+    if (pdfState.selectedPages.size === 0) {
+      setStatus('status-split', 'No pages selected.', true);
+      return;
+    }
+
+    const btn = document.getElementById('btn-split') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Splitting…';
+    setStatus('status-split', '');
     document.dispatchEvent(new CustomEvent('page-grid:collapse'));
-    runStub('btn-split', 'status-split', 'out-split', 'Split PDF', () => {
+
+    try {
+      const mode      = modeSelect.value as 'each' | 'chunk' | 'groups';
+      const chunkSize = parseInt((document.getElementById('split-chunk') as HTMLInputElement).value, 10);
+      const groups    = (document.getElementById('split-groups') as HTMLInputElement).value;
+
+      const results = await splitPDF(
+        pdfState.pdfFile,
+        Array.from(pdfState.selectedPages),
+        mode,
+        { chunkSize, groups },
+      );
+
       const list = document.getElementById('out-split-list')!;
       list.innerHTML = '';
-      for (const p of Array.from(pdfState.selectedPages).sort((a, b) => a - b)) {
-        list.appendChild(makeOutputItem(`page_${p}.pdf`, '—'));
+      for (const { name, blob } of results) {
+        list.appendChild(makeOutputItem(name, fmt(blob.size), blob));
       }
-    });
+      document.getElementById('out-split')!.hidden = false;
+      setStatus('status-split', `Done — ${results.length} file${results.length !== 1 ? 's' : ''}.`);
+    } catch (err: any) {
+      setStatus('status-split', err.message, true);
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Split PDF';
   });
 </script>
