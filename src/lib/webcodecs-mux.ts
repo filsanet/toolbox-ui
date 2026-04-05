@@ -10,6 +10,33 @@ import { createFile, DataStream, Endianness } from 'mp4box';
 
 // @ts-ignore — lamejs is a CJS module without types
 import lamejs from 'lamejs';
+// lamejs was written for a concatenated single-scope bundle; its individual
+// source files reference sibling constructors as implicit globals. When Vite
+// converts each file to ESM those globals are undefined. Expose them on
+// globalThis so any lamejs file can find them at call time.
+// @ts-ignore
+import _MPEGMode     from 'lamejs/src/js/MPEGMode.js';
+// @ts-ignore
+import _Lame         from 'lamejs/src/js/Lame.js';
+// @ts-ignore
+import _BitStream    from 'lamejs/src/js/BitStream.js';
+// @ts-ignore
+import _Encoder      from 'lamejs/src/js/Encoder.js';
+// @ts-ignore
+import _GainAnalysis from 'lamejs/src/js/GainAnalysis.js';
+// @ts-ignore
+import _Quantize     from 'lamejs/src/js/Quantize.js';
+// @ts-ignore
+import _QuantizePVT  from 'lamejs/src/js/QuantizePVT.js';
+// @ts-ignore
+import _Takehiro     from 'lamejs/src/js/Takehiro.js';
+// @ts-ignore
+import _VBRTag       from 'lamejs/src/js/VBRTag.js';
+Object.assign(globalThis, {
+  MPEGMode: _MPEGMode, Lame: _Lame, BitStream: _BitStream,
+  Encoder: _Encoder, GainAnalysis: _GainAnalysis, Quantize: _Quantize,
+  QuantizePVT: _QuantizePVT, Takehiro: _Takehiro, VBRTag: _VBRTag,
+});
 
 // ── MIME helpers ──────────────────────────────────────────────────────────────
 
