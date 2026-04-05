@@ -9,39 +9,95 @@
     </div>
     <div>
       <h1>Record Video</h1>
-      <p>Capture camera, screen, or both with a 5-second countdown.</p>
+      <p>Capture camera, screen, or both — configure sources below, then hit Record.</p>
     </div>
   </div>
 
-  <div class="source-row">
-    <button class="source-btn active" data-source="camera">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>
-      Camera
-    </button>
-    <button class="source-btn" data-source="screen">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-      Screen
-    </button>
-    <button class="source-btn" data-source="both">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><rect x="14" y="7" width="5" height="4" rx="1"/></svg>
-      Screen + Camera
-    </button>
+  <!-- Input source cards -->
+  <div class="input-cards">
+    <div class="input-card-col">
+      <button class="input-card" id="card-mic">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
+        <span class="card-title">Audio</span>
+        <span class="card-sub" id="mic-sub">Off</span>
+      </button>
+      <select class="device-sel" id="mic-sel" hidden></select>
+    </div>
+    <div class="input-card-col">
+      <button class="input-card" id="card-cam">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>
+        <span class="card-title">Video</span>
+        <span class="card-sub" id="cam-sub">Off</span>
+      </button>
+      <select class="device-sel" id="cam-sel" hidden></select>
+    </div>
+    <div class="input-card-col">
+      <button class="input-card" id="card-screen">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="10" y1="10" x2="14" y2="10"/></svg>
+        <span class="card-title">Screens and Apps</span>
+        <span class="card-sub" id="screen-sub">Click to select</span>
+      </button>
+    </div>
   </div>
 
+  <!-- Recording settings -->
   <div class="rec-settings">
     <div class="opt-group" id="res-group">
       <label for="rec-resolution">Resolution</label>
       <select id="rec-resolution">
-        <option value="sd">SD — 480p</option>
-        <option value="hd" selected>HD — 1080p</option>
-        <option value="4k">Ultra HD — 4K</option>
+        <option value="480p">SD — 480p</option>
+        <option value="720p">HD — 720p</option>
+        <option value="1080p" selected>Full HD — 1080p</option>
       </select>
     </div>
     <div class="opt-group" id="layout-group" hidden>
-      <label for="rec-layout">Camera layout</label>
+      <label for="rec-layout">Layout</label>
       <select id="rec-layout">
         <option value="pip">Picture-in-Picture</option>
         <option value="tiled">Tiled (side by side)</option>
+      </select>
+    </div>
+    <div class="opt-group pip-extra" id="pip-shape-group" hidden>
+      <label>Camera shape</label>
+      <div class="shape-toggle">
+        <button class="shape-btn" data-shape="rect">Rectangle</button>
+        <button class="shape-btn active" data-shape="circle">Circle</button>
+      </div>
+    </div>
+    <div class="opt-group pip-extra" id="pip-size-group" hidden>
+      <label>Size</label>
+      <div class="size-toggle">
+        <button class="size-btn" data-size="sm">S</button>
+        <button class="size-btn" data-size="md">M</button>
+        <button class="size-btn active" data-size="lg">L</button>
+      </div>
+    </div>
+    <div class="opt-group pip-extra" id="pip-corner-group" hidden>
+      <label id="pip-corner-label">PiP position</label>
+      <div class="corner-grid">
+        <button class="corner-btn" data-corner="tl" title="Top left">↖</button>
+        <button class="corner-btn" data-corner="tr" title="Top right">↗</button>
+        <button class="corner-btn" data-corner="bl" title="Bottom left">↙</button>
+        <button class="corner-btn active" data-corner="br" title="Bottom right">↘</button>
+      </div>
+    </div>
+    <div class="opt-group pip-extra" id="pip-bg-group" hidden>
+      <label for="rec-bg-mode">Background</label>
+      <select id="rec-bg-mode">
+        <option value="none">None</option>
+        <option value="blur" selected>Blur</option>
+        <option value="white">White</option>
+        <option value="gray">Gray</option>
+        <option value="beige">Beige</option>
+      </select>
+    </div>
+    <div class="opt-group" id="tiled-bg-group" hidden>
+      <label for="rec-tiled-bg">Stage color</label>
+      <select id="rec-tiled-bg">
+        <option value="#2a1d14" selected>Dark Brown</option>
+        <option value="#1c1c1c">Dark Grey</option>
+        <option value="#1a2535">Cloudy Blue</option>
+        <option value="#1a2820">Soft Green</option>
       </select>
     </div>
     <div class="opt-group">
@@ -53,35 +109,41 @@
     </div>
   </div>
 
+  <!-- Preview -->
   <div class="preview-area" id="rec-preview-area">
     <div class="preview-idle" id="rec-idle">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="1.5"/><path d="M17 9.5 22 7v10l-5-2.5V9.5z"/></svg>
-      <p>Preview will appear here once recording starts</p>
+      <p>Activate a source above to see live preview</p>
     </div>
     <video id="rec-preview-video" autoplay muted playsinline hidden></video>
-    <div class="pip-overlay" id="pip-overlay" hidden>
-      <video id="pip-camera-video" autoplay muted playsinline></video>
-    </div>
+    <!-- pip-camera-video is always in the render tree (position:fixed off-screen) so browsers keep decoding frames -->
+    <video id="pip-camera-video" autoplay muted playsinline
+           style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;pointer-events:none;opacity:0"></video>
     <div class="countdown-overlay" id="countdown-overlay" hidden>
       <div class="countdown-number" id="countdown-number">5</div>
       <p class="countdown-label">Recording starts in…</p>
     </div>
     <div class="rec-indicator" id="rec-indicator" hidden>
       <span class="rec-dot"></span>
-      <span class="rec-timer" id="rec-timer">00:00</span>
+      <span id="rec-timer-overlay">00:00</span>
     </div>
   </div>
 
+  <!-- Recording controls -->
   <div class="rec-controls">
-    <button class="btn-primary" id="btn-start-rec">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:14px;height:14px"><circle cx="12" cy="12" r="10"/></svg>
-      Start recording
-    </button>
-    <button class="btn-outline" id="btn-stop-rec" hidden>
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:14px;height:14px"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
-      Stop
-    </button>
-    <button class="btn-outline" id="btn-cancel-rec" hidden>Cancel</button>
+    <div class="rec-btn-row">
+      <button class="btn-record" id="btn-start-rec" title="Start recording">
+        <span class="rec-circle"></span>
+      </button>
+      <button class="btn-stop-lg" id="btn-stop-rec" hidden title="Stop recording">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>
+      </button>
+    </div>
+    <div class="rec-elapsed" id="rec-elapsed" hidden>
+      <span class="rec-dot"></span>
+      <span id="rec-timer">00:00</span>
+    </div>
+    <button class="btn-outline btn-cancel-rec" id="btn-cancel-rec" hidden>Cancel</button>
     <span class="status-msg" id="status-rec"></span>
   </div>
 
@@ -93,20 +155,60 @@
 </div>
 
 <style>
-  .source-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-  .source-btn {
-    display: flex; align-items: center; gap: 6px; padding: 8px 14px;
-    background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--r);
-    font-size: 0.875rem; font-weight: 500; color: var(--muted);
-    transition: color .15s, border-color .15s, background .15s;
+  /* ── Input cards ─────────────────────────────────────────────────────────── */
+  .input-cards {
+    display: flex; margin-bottom: 16px;
+    border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden;
   }
-  .source-btn svg { width: 16px; height: 16px; }
-  .source-btn:hover { color: var(--text); border-color: var(--text-muted); }
-  .source-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-faint); }
+  .input-card-col {
+    flex: 1; display: flex; flex-direction: column;
+    border-right: 1px solid var(--border);
+  }
+  .input-card-col:last-child { border-right: none; }
+  .input-card {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 10px; padding: 22px 12px;
+    background: var(--surface); border: none; cursor: pointer; color: var(--muted);
+    transition: background .15s, color .15s;
+  }
+  .input-card svg { width: 34px; height: 34px; opacity: .6; transition: opacity .15s; }
+  .input-card .card-title { font-size: 0.875rem; font-weight: 600; }
+  .input-card .card-sub { font-size: 0.7rem; color: var(--text-muted); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .input-card:hover { background: var(--accent-faint); color: var(--text); }
+  .input-card:hover svg { opacity: .9; }
+  .input-card.active { background: var(--accent-faint); color: var(--accent); }
+  .input-card.active svg { opacity: 1; }
+  .input-card.loading { opacity: .6; pointer-events: none; }
+  .device-sel {
+    border: none; border-top: 1px solid var(--border); border-radius: 0;
+    padding: 6px 10px; font-size: 0.75rem; background: var(--bg); color: var(--text);
+    cursor: pointer; width: 100%;
+  }
 
-  .rec-settings { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-  .rec-settings .opt-group { min-width: 160px; }
+  /* ── Settings ────────────────────────────────────────────────────────────── */
+  .rec-settings { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; align-items: flex-end; }
+  .rec-settings .opt-group { min-width: 110px; }
 
+  .shape-toggle, .size-toggle { display: flex; gap: 4px; }
+  .shape-btn, .size-btn {
+    padding: 5px 10px; background: var(--bg); border: 1.5px solid var(--border);
+    border-radius: var(--r); font-size: 0.8rem; font-weight: 500; color: var(--muted);
+    cursor: pointer; transition: color .15s, border-color .15s, background .15s;
+  }
+  .shape-btn:hover, .size-btn:hover { color: var(--text); border-color: var(--text-muted); }
+  .shape-btn.active, .size-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-faint); }
+
+  .corner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: 64px; }
+  .corner-btn {
+    padding: 5px; background: var(--bg); border: 1.5px solid var(--border);
+    border-radius: var(--r); font-size: 0.9rem; color: var(--muted); cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+    display: flex; align-items: center; justify-content: center; line-height: 1;
+  }
+  .corner-btn:hover { color: var(--text); border-color: var(--text-muted); }
+  .corner-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-faint); }
+
+  /* ── Preview ─────────────────────────────────────────────────────────────── */
   .preview-area {
     background: #0a0a0a; border-radius: var(--r-lg); aspect-ratio: 16/9;
     position: relative; overflow: hidden; margin-bottom: 14px;
@@ -117,17 +219,10 @@
   .preview-idle p { font-size: 0.85rem; }
   #rec-preview-video { width: 100%; height: 100%; object-fit: cover; }
 
-  .pip-overlay {
-    position: absolute; bottom: 12px; right: 12px; width: 22%; aspect-ratio: 16/9;
-    border-radius: 6px; overflow: hidden; border: 2px solid rgba(255,255,255,.3);
-    box-shadow: 0 4px 12px rgba(0,0,0,.4);
-  }
-  .pip-overlay video { width: 100%; height: 100%; object-fit: cover; }
-
   .countdown-overlay {
     position: absolute; inset: 0; background: rgba(0,0,0,.7);
     display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 8px; color: white;
+    justify-content: center; gap: 8px; color: white; z-index: 10;
   }
   .countdown-number {
     font-size: clamp(4rem, 12vw, 7rem); font-weight: 800;
@@ -140,14 +235,41 @@
     display: flex; align-items: center; gap: 6px;
     background: rgba(0,0,0,.55); backdrop-filter: blur(4px);
     padding: 5px 10px; border-radius: 100px;
-    color: white; font-size: 0.78rem; font-weight: 600;
+    color: white; font-size: 0.78rem; font-weight: 600; z-index: 5;
   }
   @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: .3 } }
-  .rec-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; animation: pulse 1.2s ease-in-out infinite; }
+  .rec-dot { width: 8px; height: 8px; background: #e53e3e; border-radius: 50%; animation: pulse 1.2s ease-in-out infinite; flex-shrink: 0; }
 
-  .rec-controls { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
-  .btn-primary svg, .btn-outline svg { vertical-align: middle; margin-right: 2px; }
+  /* ── Recording controls ──────────────────────────────────────────────────── */
+  .rec-controls { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 20px; }
+  .rec-btn-row { display: flex; align-items: center; gap: 12px; }
 
+  .btn-record {
+    width: 64px; height: 64px; border-radius: 50%; cursor: pointer;
+    background: #e53e3e; border: 4px solid rgba(255,255,255,.2);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .12s, background .15s;
+    box-shadow: 0 4px 20px rgba(229,62,62,.35);
+  }
+  .btn-record:hover { transform: scale(1.07); background: #c53030; }
+  .rec-circle { width: 22px; height: 22px; background: white; border-radius: 50%; }
+
+  .btn-stop-lg {
+    width: 64px; height: 64px; border-radius: 50%; cursor: pointer;
+    background: var(--surface); border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s, border-color .15s;
+  }
+  .btn-stop-lg:hover { background: var(--accent-faint); border-color: var(--accent); }
+  .btn-stop-lg svg { width: 22px; height: 22px; color: var(--text); }
+
+  .rec-elapsed {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 1.25rem; font-weight: 700; letter-spacing: .05em; color: var(--text);
+  }
+  .btn-cancel-rec { margin-top: 2px; }
+
+  /* ── Recordings list ─────────────────────────────────────────────────────── */
   .recordings-section { border-top: 1px solid var(--border); padding-top: 20px; }
   .recordings-title { font-size: 0.875rem; font-weight: 600; margin-bottom: 12px; }
   .recordings-list { display: flex; flex-direction: column; gap: 8px; }
@@ -177,149 +299,595 @@
 
   persistSelect(document.getElementById('rec-format') as HTMLSelectElement);
 
-  document.querySelectorAll<HTMLButtonElement>('.source-btn').forEach(btn => {
+  // ── Camera / PiP settings ────────────────────────────────────────────────
+  let pipShape: 'rect' | 'circle' = 'circle';
+  let pipCorner: 'tl' | 'tr' | 'bl' | 'br' = 'br';
+  const PIP_SIZES = { sm: 0.099, md: 0.165, lg: 0.22 } as const;
+  type PipSizeKey = keyof typeof PIP_SIZES;
+  let pipSize: PipSizeKey = 'lg';
+  type BgMode = 'none' | 'blur' | 'white' | 'gray' | 'beige';
+  let bgMode: BgMode = 'blur';
+  let tiledBg = '#2a1d14';
+  let camBgActive = false;
+  let camBgAnimId: number | null = null;
+  let segmentationInst: any = null;
+
+  // ── Warm (persistent) source streams ─────────────────────────────────────
+  let warmCam:    MediaStream | null = null;
+  let warmMic:    MediaStream | null = null;
+  let warmScreen: MediaStream | null = null;
+
+  // ── Live composite state ─────────────────────────────────────────────────
+  let liveCanvas:           HTMLCanvasElement | null = null;
+  let liveScreenVid:        HTMLVideoElement  | null = null;
+  let liveCompositeAnimId:  number | null = null;
+  let liveCanvasStream:     MediaStream | null = null;
+
+  // ── Recording state ──────────────────────────────────────────────────────
+  let mediaStream:    MediaStream | null = null;
+  let mediaRecorder:  MediaRecorder | null = null;
+  let recordedChunks: Blob[] = [];
+  let cancelCountdown: (() => void) | null = null;
+  let stopTimer:       (() => void) | null = null;
+  let recSeconds = 0;
+  let compositeAudioCtx: AudioContext | null = null;
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+
+  function getLayout(): string {
+    return (document.getElementById('rec-layout') as HTMLSelectElement).value;
+  }
+
+  function getResolution() {
+    const v = (document.getElementById('rec-resolution') as HTMLSelectElement).value;
+    return { '480p': {w:854,h:480}, '720p': {w:1280,h:720}, '1080p': {w:1920,h:1080} }[v] ?? {w:1280,h:720};
+  }
+
+  function updateSettingsVisibility() {
+    const hasCam    = !!warmCam;
+    const hasScreen = !!warmScreen;
+    const both = hasCam && hasScreen;
+    const layout = getLayout();
+    const isTiled = layout === 'tiled';
+    document.getElementById('layout-group')!.hidden      = !both;
+    document.getElementById('pip-shape-group')!.hidden   = !hasCam;
+    document.getElementById('pip-size-group')!.hidden    = !hasCam;
+    document.getElementById('pip-corner-group')!.hidden  = !both;
+    document.getElementById('pip-bg-group')!.hidden      = !hasCam;
+    document.getElementById('tiled-bg-group')!.hidden    = !(both && isTiled);
+    document.getElementById('pip-corner-label')!.textContent =
+      isTiled ? 'Camera side' : 'PiP position';
+  }
+
+  function shortLabel(label: string, max = 24): string {
+    if (!label) return '';
+    return label.length > max ? label.slice(0, max - 1) + '…' : label;
+  }
+
+  async function populateDeviceSelect(
+    kind: 'videoinput' | 'audioinput',
+    selId: string,
+    activeDeviceId?: string,
+  ) {
+    const sel = document.getElementById(selId) as HTMLSelectElement;
+    try {
+      const all = await navigator.mediaDevices.enumerateDevices();
+      const devices = all.filter(d => d.kind === kind);
+      if (devices.length <= 1) { sel.hidden = true; return; }
+      sel.innerHTML = '';
+      devices.forEach(d => {
+        const o = document.createElement('option');
+        o.value = d.deviceId;
+        o.textContent = shortLabel(d.label) || `${kind === 'videoinput' ? 'Camera' : 'Mic'} ${devices.indexOf(d)+1}`;
+        if (d.deviceId === activeDeviceId) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.hidden = false;
+    } catch { sel.hidden = true; }
+  }
+
+  // ── Camera activation ────────────────────────────────────────────────────
+
+  async function activateCam(deviceId?: string) {
+    document.getElementById('card-cam')!.classList.add('loading');
+    try {
+      const res = getResolution();
+      const vidConstraint = deviceId
+        ? { deviceId: { exact: deviceId }, width: { ideal: res.w }, height: { ideal: res.h } }
+        : { width: { ideal: res.w }, height: { ideal: res.h } };
+      warmCam = await navigator.mediaDevices.getUserMedia({ video: vidConstraint, audio: false });
+
+      // Set pip-camera-video immediately (raw); bg processing applied below
+      const pipVidInit = document.getElementById('pip-camera-video') as HTMLVideoElement;
+      pipVidInit.srcObject = warmCam;
+      pipVidInit.play().catch(() => {});
+
+      const trackLabel = warmCam.getVideoTracks()[0]?.label || 'Camera';
+      const activeId   = warmCam.getVideoTracks()[0]?.getSettings().deviceId;
+      await populateDeviceSelect('videoinput', 'cam-sel', activeId);
+
+      document.getElementById('card-cam')!.classList.remove('loading');
+      document.getElementById('card-cam')!.classList.add('active');
+      document.getElementById('cam-sub')!.textContent = shortLabel(trackLabel, 22);
+
+      updateSettingsVisibility();
+      await refreshCamBg();       // apply background effect (may be 'none')
+      updateLivePreview();
+    } catch (e: any) {
+      document.getElementById('card-cam')!.classList.remove('loading');
+      setStatus('status-rec', e.message, true);
+    }
+  }
+
+  function deactivateCam() {
+    camBgActive = false;
+    if (camBgAnimId !== null) { cancelAnimationFrame(camBgAnimId); camBgAnimId = null; }
+    warmCam?.getTracks().forEach(t => t.stop());
+    warmCam = null;
+    (document.getElementById('pip-camera-video') as HTMLVideoElement).srcObject = null;
+    document.getElementById('card-cam')!.classList.remove('active');
+    document.getElementById('cam-sub')!.textContent = 'Off';
+    document.getElementById('cam-sel')!.hidden = true;
+    updateSettingsVisibility();
+    updateLivePreview();
+  }
+
+  document.getElementById('card-cam')!.addEventListener('click', async () => {
+    if (warmCam) { deactivateCam(); } else { await activateCam(); }
+  });
+
+  document.getElementById('cam-sel')!.addEventListener('change', async e => {
+    const deviceId = (e.target as HTMLSelectElement).value;
+    if (warmCam) {
+      warmCam.getTracks().forEach(t => t.stop());
+      warmCam = null;
+    }
+    await activateCam(deviceId);
+  });
+
+  // ── Mic activation ───────────────────────────────────────────────────────
+
+  async function activateMic(deviceId?: string) {
+    document.getElementById('card-mic')!.classList.add('loading');
+    try {
+      const constraint = deviceId ? { audio: { deviceId: { exact: deviceId } }, video: false }
+                                   : { audio: true, video: false };
+      warmMic?.getTracks().forEach(t => t.stop());
+      warmMic = await navigator.mediaDevices.getUserMedia(constraint);
+      const trackLabel = warmMic.getAudioTracks()[0]?.label || 'Microphone';
+      const activeId   = warmMic.getAudioTracks()[0]?.getSettings().deviceId;
+      await populateDeviceSelect('audioinput', 'mic-sel', activeId);
+      document.getElementById('card-mic')!.classList.remove('loading');
+      document.getElementById('card-mic')!.classList.add('active');
+      document.getElementById('mic-sub')!.textContent = shortLabel(trackLabel, 22);
+    } catch (e: any) {
+      document.getElementById('card-mic')!.classList.remove('loading');
+      setStatus('status-rec', e.message, true);
+    }
+  }
+
+  function deactivateMic() {
+    warmMic?.getTracks().forEach(t => t.stop());
+    warmMic = null;
+    document.getElementById('card-mic')!.classList.remove('active');
+    document.getElementById('mic-sub')!.textContent = 'Off';
+    document.getElementById('mic-sel')!.hidden = true;
+  }
+
+  document.getElementById('card-mic')!.addEventListener('click', async () => {
+    if (warmMic) { deactivateMic(); } else { await activateMic(); }
+  });
+
+  document.getElementById('mic-sel')!.addEventListener('change', async e => {
+    const deviceId = (e.target as HTMLSelectElement).value;
+    await activateMic(deviceId);
+  });
+
+  // ── Screen activation ────────────────────────────────────────────────────
+
+  async function activateScreen() {
+    document.getElementById('card-screen')!.classList.add('loading');
+    try {
+      warmScreen = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: true });
+      warmScreen.getVideoTracks()[0].addEventListener('ended', () => {
+        // User clicked "Stop sharing" in the browser
+        warmScreen = null;
+        if (liveScreenVid) { liveScreenVid.srcObject = null; }
+        document.getElementById('card-screen')!.classList.remove('active');
+        document.getElementById('screen-sub')!.textContent = 'Click to select';
+        updateSettingsVisibility();
+        updateLivePreview();
+      });
+      document.getElementById('card-screen')!.classList.remove('loading');
+      document.getElementById('card-screen')!.classList.add('active');
+      document.getElementById('screen-sub')!.textContent = 'Active';
+      updateSettingsVisibility();
+      updateLivePreview();
+    } catch (e: any) {
+      document.getElementById('card-screen')!.classList.remove('loading');
+      if ((e as any).name !== 'NotAllowedError') setStatus('status-rec', e.message, true);
+    }
+  }
+
+  document.getElementById('card-screen')!.addEventListener('click', async () => {
+    if (warmScreen) {
+      warmScreen.getTracks().forEach(t => t.stop());
+      warmScreen = null;
+      if (liveScreenVid) { liveScreenVid.srcObject = null; }
+      document.getElementById('card-screen')!.classList.remove('active');
+      document.getElementById('screen-sub')!.textContent = 'Click to select';
+      updateSettingsVisibility();
+      updateLivePreview();
+    } else {
+      await activateScreen();
+    }
+  });
+
+  // ── Layout / settings change handlers ───────────────────────────────────
+
+  (document.getElementById('rec-layout') as HTMLSelectElement).addEventListener('change', () => {
+    updateSettingsVisibility();
+    if (warmCam && warmScreen) updateLivePreview(); // restart composite for new layout
+  });
+
+  // Shape toggle
+  document.querySelectorAll<HTMLButtonElement>('.shape-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.source-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.shape-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      const src = btn.dataset.source;
-      document.getElementById('layout-group')!.hidden = src !== 'both';
-      document.getElementById('res-group')!.hidden    = src === 'screen';
+      pipShape = btn.dataset.shape as 'rect' | 'circle';
     });
   });
 
-  let mediaStream: MediaStream | null = null;
-  let mediaRecorder: MediaRecorder | null = null;
-  let recordedChunks: Blob[] = [];
-  let cancelCountdown: (() => void) | null = null;
-  let stopTimer: (() => void) | null = null;
-  let recSeconds = 0;
-  // Extra streams/resources to clean up on stop/cancel
-  let extraStreams: MediaStream[] = [];
-  let compositeAudioCtx: AudioContext | null = null;
-  let compositeAnimId: number | null = null;
+  // Size toggle
+  document.querySelectorAll<HTMLButtonElement>('.size-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      pipSize = btn.dataset.size as PipSizeKey;
+    });
+  });
 
-  /**
-   * Mix audio tracks from multiple streams into one output stream using AudioContext.
-   * Used only for Screen + Camera compositing.
-   */
+  // Corner picker
+  document.querySelectorAll<HTMLButtonElement>('.corner-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.corner-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      pipCorner = btn.dataset.corner as 'tl' | 'tr' | 'bl' | 'br';
+    });
+  });
+
+  // Background mode
+  (document.getElementById('rec-bg-mode') as HTMLSelectElement).addEventListener('change', async e => {
+    bgMode = (e.target as HTMLSelectElement).value as BgMode;
+    await refreshCamBg();
+  });
+
+  // Tiled stage background color
+  (document.getElementById('rec-tiled-bg') as HTMLSelectElement).addEventListener('change', e => {
+    tiledBg = (e.target as HTMLSelectElement).value;
+  });
+
+  // ── Camera background processing ─────────────────────────────────────────
+
+  async function refreshCamBg() {
+    if (!warmCam) return;
+    camBgActive = false;
+    if (camBgAnimId !== null) { cancelAnimationFrame(camBgAnimId); camBgAnimId = null; }
+    const pipVid = document.getElementById('pip-camera-video') as HTMLVideoElement;
+    if (bgMode === 'none') {
+      pipVid.srcObject = warmCam;
+      pipVid.play().catch(() => {});
+    } else {
+      try {
+        const processed = await setupCamBg(warmCam, bgMode as Exclude<BgMode, 'none'>);
+        pipVid.srcObject = processed;
+        pipVid.play().catch(() => {});
+      } catch (e: any) {
+        setStatus('status-rec', `Background effect unavailable: ${e.message}`, true);
+        pipVid.srcObject = warmCam;
+        pipVid.play().catch(() => {});
+      }
+    }
+    // If only the camera is active, update the preview to show the newly processed stream
+    if (warmCam && !warmScreen) updateLivePreview();
+  }
+
+  async function setupCamBg(rawCamera: MediaStream, mode: Exclude<BgMode, 'none'>): Promise<MediaStream> {
+    camBgActive = true;
+    if (!segmentationInst) {
+      await new Promise<void>((resolve, reject) => {
+        if ((window as any).SelfieSegmentation) { resolve(); return; }
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1/selfie_segmentation.js';
+        s.crossOrigin = 'anonymous';
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error('Failed to load background effects library'));
+        document.head.appendChild(s);
+      });
+      const MP = (window as any).SelfieSegmentation;
+      segmentationInst = new MP({
+        locateFile: (file: string) =>
+          `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1/${file}`,
+      });
+      segmentationInst.setOptions({ modelSelection: 1 });
+    }
+
+    const srcVid = document.createElement('video');
+    srcVid.muted = true;
+    await new Promise<void>(res => {
+      srcVid.srcObject = rawCamera;
+      srcVid.onloadedmetadata = () => res();
+      srcVid.play();
+    });
+
+    const w = srcVid.videoWidth || 640, h = srcVid.videoHeight || 480;
+    const outCanvas  = document.createElement('canvas');  outCanvas.width  = w; outCanvas.height = h;
+    const maskCanvas = document.createElement('canvas');  maskCanvas.width = w; maskCanvas.height = h;
+    const outCtx  = outCanvas.getContext('2d')!;
+    const maskCtx = maskCanvas.getContext('2d')!;
+    const BG: Record<string, string> = { white: '#f8f8f8', gray: '#888888', beige: '#f0e8d8' };
+
+    segmentationInst.onResults((results: any) => {
+      if (!camBgActive) return;
+      outCtx.clearRect(0, 0, w, h);
+      if (mode === 'blur') {
+        outCtx.filter = 'blur(16px)'; outCtx.drawImage(results.image, 0, 0, w, h); outCtx.filter = 'none';
+      } else {
+        outCtx.fillStyle = BG[mode] ?? '#888888'; outCtx.fillRect(0, 0, w, h);
+      }
+      maskCtx.clearRect(0, 0, w, h);
+      maskCtx.drawImage(results.segmentationMask, 0, 0, w, h);
+      maskCtx.globalCompositeOperation = 'source-in';
+      maskCtx.drawImage(results.image, 0, 0, w, h);
+      maskCtx.globalCompositeOperation = 'source-over';
+      outCtx.drawImage(maskCanvas, 0, 0);
+    });
+
+    const processFrame = async () => {
+      if (!camBgActive) return;
+      await segmentationInst.send({ image: srcVid });
+      camBgAnimId = requestAnimationFrame(processFrame);
+    };
+    processFrame();
+    return outCanvas.captureStream(30);
+  }
+
+  // ── Canvas drawing helpers ───────────────────────────────────────────────
+
+  function drawCover(ctx: CanvasRenderingContext2D, vid: HTMLVideoElement,
+                    dx: number, dy: number, dw: number, dh: number) {
+    const vw = vid.videoWidth  || dw;
+    const vh = vid.videoHeight || dh;
+    const scale = Math.max(dw / vw, dh / vh);
+    const sw = dw / scale, sh = dh / scale;
+    const sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+    ctx.drawImage(vid, sx, sy, sw, sh, dx, dy, dw, dh);
+  }
+
+  function drawFit(ctx: CanvasRenderingContext2D, vid: HTMLVideoElement,
+                   dx: number, dy: number, dw: number, dh: number) {
+    const ar  = (vid.videoWidth  || 16) / (vid.videoHeight || 9);
+    const dar = dw / dh;
+    let sw: number, sh: number, sx: number, sy: number;
+    if (ar > dar) { sw = dw; sh = dw / ar; sx = dx; sy = dy + (dh - sh) / 2; }
+    else          { sh = dh; sw = dh * ar; sx = dx + (dw - sw) / 2; sy = dy; }
+    ctx.drawImage(vid, sx, sy, sw, sh);
+  }
+
+  function drawCamPanel(ctx: CanvasRenderingContext2D, camVid: HTMLVideoElement,
+                        rx: number, ry: number, rw: number, rh: number) {
+    if (pipShape === 'circle') {
+      const d  = Math.min(rw, rh);
+      const cx = rx + (rw - d) / 2;
+      const cy = ry + (rh - d) / 2;
+      const srcW = camVid.videoWidth  || 1280;
+      const srcH = camVid.videoHeight || 720;
+      const crop = Math.min(srcW, srcH);
+      const cropX = (srcW - crop) / 2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx + d / 2, cy + d / 2, d / 2, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(camVid, cropX, 0, crop, crop, cx, cy, d, d);
+      ctx.restore();
+    } else {
+      drawFit(ctx, camVid, rx, ry, rw, rh);
+    }
+  }
+
+  function drawPip(ctx: CanvasRenderingContext2D, screenVid: HTMLVideoElement,
+                   camVid: HTMLVideoElement, W: number, H: number) {
+    const sz   = PIP_SIZES[pipSize];
+    const pipW = Math.round(W * sz);
+    const pipH = pipShape === 'circle' ? pipW : Math.round(pipW * 9 / 16);
+    const pad  = 16;
+    const pipX = (pipCorner === 'tr' || pipCorner === 'br') ? W - pipW - pad : pad;
+    const pipY = (pipCorner === 'bl' || pipCorner === 'br') ? H - pipH - pad : pad;
+    drawCover(ctx, screenVid, 0, 0, W, H);
+    drawCamPanel(ctx, camVid, pipX, pipY, pipW, pipH);
+  }
+
+  function drawTiled(ctx: CanvasRenderingContext2D, screenVid: HTMLVideoElement,
+                     camVid: HTMLVideoElement, W: number, H: number) {
+    const cameraOnLeft = (pipCorner === 'tl' || pipCorner === 'bl');
+    const camW = Math.round(W * 0.20);
+    const scrW = W - camW;
+    const scrX = cameraOnLeft ? camW : 0;
+    const camX = cameraOnLeft ? 0 : scrW;
+
+    // Background
+    ctx.fillStyle = tiledBg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Drop shadow on the screen panel (fill with stage color so letterbox gaps match)
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.55)';
+    ctx.shadowBlur = 32;
+    ctx.shadowOffsetX = cameraOnLeft ? -6 : 6;
+    ctx.shadowOffsetY = 0;
+    ctx.fillStyle = tiledBg;
+    ctx.fillRect(scrX, 0, scrW, H);
+    ctx.restore();
+
+    // Draw screen into panel (fit: full width, height scaled, centered — no clipping)
+    drawFit(ctx, screenVid, scrX, 0, scrW, H);
+
+    // Draw camera as center-1/3 portrait crop
+    drawCamPanelTiled(ctx, camVid, camX, 0, camW, H);
+  }
+
+  function drawCamPanelTiled(ctx: CanvasRenderingContext2D, camVid: HTMLVideoElement,
+                              rx: number, ry: number, rw: number, rh: number) {
+    const srcW = camVid.videoWidth  || 1280;
+    const srcH = camVid.videoHeight || 720;
+    // Crop fraction: S=1/2 (widest), M=4/9, L=1/3 (narrowest / most zoomed in)
+    const SLICE_FRACS = { sm: 1/2, md: 4/9, lg: 1/3 };
+    const sliceW = Math.round(srcW * SLICE_FRACS[pipSize]);
+    const sliceX = Math.round((srcW - sliceW) / 2);
+
+    if (pipShape === 'circle') {
+      const d    = Math.min(rw, rh);
+      const cx   = rx + (rw - d) / 2;
+      const cy   = ry + (rh - d) / 2;
+      const crop = Math.min(srcW, srcH);
+      const cropX = (srcW - crop) / 2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx + d / 2, cy + d / 2, d / 2, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(camVid, cropX, 0, crop, crop, cx, cy, d, d);
+      ctx.restore();
+    } else {
+      // Fit (not cover): preserve portrait aspect ratio, center vertically
+      const scale = Math.min(rw / sliceW, rh / srcH);
+      const dw = sliceW * scale, dh = srcH * scale;
+      const offX = (rw - dw) / 2, offY = (rh - dh) / 2;
+      ctx.drawImage(camVid, sliceX, 0, sliceW, srcH, rx + offX, ry + offY, dw, dh);
+    }
+  }
+
+  // Returns the processed camera stream (background-applied canvas or raw warmCam)
+  function getProcessedCamStream(): MediaStream {
+    const pipVid = document.getElementById('pip-camera-video') as HTMLVideoElement;
+    return (pipVid.srcObject as MediaStream | null) ?? warmCam!;
+  }
+
+  // ── Live composite canvas (runs during preview AND recording) ─────────────
+
+  function startLiveComposite(screen: MediaStream, _camera: MediaStream): MediaStream {
+    if (!liveCanvas) liveCanvas = document.createElement('canvas');
+    const { w, h } = getResolution();
+    liveCanvas.width = w; liveCanvas.height = h;
+    const ctx = liveCanvas.getContext('2d')!;
+
+    if (!liveScreenVid) {
+      liveScreenVid = document.createElement('video');
+      liveScreenVid.muted = true;
+    }
+    if (liveScreenVid.srcObject !== screen) {
+      liveScreenVid.srcObject = screen;
+      liveScreenVid.play().catch(() => {});
+    }
+    const camVid = document.getElementById('pip-camera-video') as HTMLVideoElement;
+
+    const draw = () => {
+      liveCompositeAnimId = requestAnimationFrame(draw);
+      if (getLayout() === 'tiled') drawTiled(ctx, liveScreenVid!, camVid, w, h);
+      else drawPip(ctx, liveScreenVid!, camVid, w, h);
+    };
+    draw();
+    return liveCanvas.captureStream(30);
+  }
+
+  // ── Update live preview ──────────────────────────────────────────────────
+
+  function updateLivePreview() {
+    if (liveCompositeAnimId !== null) {
+      cancelAnimationFrame(liveCompositeAnimId); liveCompositeAnimId = null;
+    }
+    const preview  = document.getElementById('rec-preview-video') as HTMLVideoElement;
+    const idle     = document.getElementById('rec-idle')!;
+
+    if (!warmCam && !warmScreen) {
+      preview.hidden = true; idle.hidden = false;
+      liveCanvasStream = null; return;
+    }
+    idle.hidden = true; preview.hidden = false;
+
+    if (warmCam && warmScreen) {
+      liveCanvasStream = startLiveComposite(warmScreen, warmCam);
+      preview.srcObject = liveCanvasStream;
+    } else if (warmCam) {
+      preview.srcObject = getProcessedCamStream();
+      liveCanvasStream = null;
+    } else {
+      preview.srcObject = warmScreen;
+      liveCanvasStream = null;
+    }
+  }
+
+  // ── Audio mixing ─────────────────────────────────────────────────────────
+
   function mixAudio(streams: MediaStream[]): MediaStream {
+    const active = streams.filter(s => s.getAudioTracks().length > 0);
+    if (active.length === 0) return new MediaStream();
     compositeAudioCtx = new AudioContext();
     const dest = compositeAudioCtx.createMediaStreamDestination();
-    for (const s of streams) {
-      const tracks = s.getAudioTracks();
-      if (tracks.length > 0) {
-        compositeAudioCtx.createMediaStreamSource(new MediaStream(tracks)).connect(dest);
-      }
+    for (const s of active) {
+      compositeAudioCtx.createMediaStreamSource(new MediaStream(s.getAudioTracks())).connect(dest);
     }
     return dest.stream;
   }
 
-  /**
-   * Composite screen + camera PiP onto a canvas and return a combined stream
-   * (canvas video + mixed audio). The canvas renders at the screen's native resolution.
-   */
-  async function compositeScreenCamera(
-    screen: MediaStream,
-    camera: MediaStream,
-  ): Promise<MediaStream> {
-    const { width = 1280, height = 720 } = screen.getVideoTracks()[0]?.getSettings() ?? {};
-
-    const canvas = document.createElement('canvas');
-    canvas.width  = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d')!;
-
-    const screenVid = document.createElement('video');
-    screenVid.srcObject = screen;
-    screenVid.muted = true;
-    await screenVid.play();
-
-    const camVid = document.getElementById('pip-camera-video') as HTMLVideoElement;
-
-    const pipW = Math.round(width  * 0.22);
-    const pipH = Math.round(pipW   * 9 / 16);
-    const pipX = width  - pipW - 16;
-    const pipY = height - pipH - 16;
-
-    const draw = () => {
-      compositeAnimId = requestAnimationFrame(draw);
-      ctx.drawImage(screenVid, 0, 0, width, height);
-      ctx.drawImage(camVid,    pipX, pipY, pipW, pipH);
-    };
-    draw();
-
-    const mixed = mixAudio([screen, camera]);
-    return new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...mixed.getAudioTracks()]);
-  }
-
-  function cleanupExtra() {
-    if (compositeAnimId !== null) { cancelAnimationFrame(compositeAnimId); compositeAnimId = null; }
-    compositeAudioCtx?.close(); compositeAudioCtx = null;
-    extraStreams.forEach(s => s.getTracks().forEach(t => t.stop()));
-    extraStreams = [];
-  }
+  // ── Recording ────────────────────────────────────────────────────────────
 
   document.getElementById('btn-start-rec')!.addEventListener('click', async () => {
-    const source = document.querySelector<HTMLButtonElement>('.source-btn.active')!.dataset.source!;
-    setStatus('status-rec', '');
-    try {
-      cleanupExtra();
-
-      let previewStream: MediaStream;
-
-      if (source === 'camera') {
-        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        previewStream = mediaStream;
-
-      } else if (source === 'screen') {
-        const screenStream = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: true });
-        previewStream = screenStream;
-        extraStreams.push(screenStream);
-
-        // Request mic separately — user may deny, that's ok
-        let mic: MediaStream | null = null;
-        try { mic = await navigator.mediaDevices.getUserMedia({ video: false, audio: true }); } catch {}
-        if (mic) extraStreams.push(mic);
-
-        // Combine video + all audio tracks directly — MediaRecorder handles multiple audio tracks
-        mediaStream = new MediaStream([
-          ...screenStream.getVideoTracks(),
-          ...screenStream.getAudioTracks(),
-          ...(mic ? mic.getAudioTracks() : []),
-        ]);
-
-      } else { // screen + camera
-        const screen = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: true });
-        const camera = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        extraStreams.push(screen, camera);
-        previewStream = screen;
-        document.getElementById('pip-overlay')!.hidden = false;
-        (document.getElementById('pip-camera-video') as HTMLVideoElement).srcObject = camera;
-        mediaStream = await compositeScreenCamera(screen, camera);
-      }
-
-      const preview = document.getElementById('rec-preview-video') as HTMLVideoElement;
-      preview.srcObject = previewStream;
-      preview.hidden = false;
-      document.getElementById('rec-idle')!.hidden = true;
-
-      document.getElementById('countdown-overlay')!.hidden = false;
-      document.getElementById('btn-start-rec')!.setAttribute('hidden', '');
-      document.getElementById('btn-cancel-rec')!.removeAttribute('hidden');
-
-      cancelCountdown = runCountdown(
-        5,
-        remaining => {
-          document.getElementById('countdown-number')!.textContent = String(remaining);
-        },
-        () => {
-          document.getElementById('countdown-overlay')!.hidden = true;
-          startActualRecording();
-        },
-      );
-    } catch (err: any) {
-      setStatus('status-rec', err.message, true);
+    if (!warmCam && !warmScreen) {
+      setStatus('status-rec', 'Activate at least one source above to record.', true);
+      return;
     }
+    setStatus('status-rec', '');
+
+    // Build recording stream from warm sources
+    const audioStreams: MediaStream[] = [];
+    if (warmMic)    audioStreams.push(warmMic);
+    if (warmScreen) audioStreams.push(warmScreen); // may include system audio
+
+    if (warmCam && warmScreen) {
+      // Screen+Camera: use the live canvas + mixed audio
+      if (!liveCanvasStream) liveCanvasStream = startLiveComposite(warmScreen, warmCam);
+      const mixed = mixAudio(audioStreams);
+      mediaStream = new MediaStream([
+        ...liveCanvasStream.getVideoTracks(),
+        ...mixed.getAudioTracks(),
+      ]);
+    } else if (warmCam) {
+      const mixed = mixAudio(audioStreams);
+      mediaStream = new MediaStream([
+        ...getProcessedCamStream().getVideoTracks(),
+        ...mixed.getAudioTracks(),
+      ]);
+    } else {
+      const mixed = mixAudio(audioStreams);
+      mediaStream = new MediaStream([
+        ...warmScreen!.getVideoTracks(),
+        ...mixed.getAudioTracks(),
+      ]);
+    }
+
+    document.getElementById('countdown-overlay')!.hidden = false;
+    document.getElementById('btn-start-rec')!.setAttribute('hidden', '');
+    document.getElementById('btn-cancel-rec')!.removeAttribute('hidden');
+
+    cancelCountdown = runCountdown(
+      5,
+      remaining => { document.getElementById('countdown-number')!.textContent = String(remaining); },
+      () => {
+        document.getElementById('countdown-overlay')!.hidden = true;
+        startActualRecording();
+      },
+    );
   });
 
   function startActualRecording() {
@@ -337,38 +905,37 @@
     document.getElementById('btn-cancel-rec')!.setAttribute('hidden', '');
     document.getElementById('btn-stop-rec')!.removeAttribute('hidden');
     document.getElementById('rec-indicator')!.hidden = false;
+    document.getElementById('rec-elapsed')!.hidden = false;
 
     recSeconds = 0;
     stopTimer = startElapsedTimer(elapsed => {
       recSeconds = elapsed;
-      document.getElementById('rec-timer')!.textContent = fmtTimeMSS(elapsed);
+      const t = fmtTimeMSS(elapsed);
+      document.getElementById('rec-timer')!.textContent = t;
+      document.getElementById('rec-timer-overlay')!.textContent = t;
     });
   }
 
   document.getElementById('btn-stop-rec')!.addEventListener('click', () => {
     mediaRecorder?.stop();
     stopTimer?.(); stopTimer = null;
-    mediaStream?.getTracks().forEach(t => t.stop());
-    cleanupExtra();
+    compositeAudioCtx?.close(); compositeAudioCtx = null;
     document.getElementById('rec-indicator')!.hidden = true;
+    document.getElementById('rec-elapsed')!.hidden = true;
     document.getElementById('btn-stop-rec')!.setAttribute('hidden', '');
     document.getElementById('btn-start-rec')!.removeAttribute('hidden');
-    document.getElementById('rec-preview-video')!.setAttribute('hidden', '');
-    document.getElementById('rec-idle')!.hidden = false;
-    document.getElementById('pip-overlay')!.hidden = true;
+    // Note: warm streams and live preview remain active
   });
 
   document.getElementById('btn-cancel-rec')!.addEventListener('click', () => {
     cancelCountdown?.(); cancelCountdown = null;
-    mediaStream?.getTracks().forEach(t => t.stop());
-    cleanupExtra();
+    compositeAudioCtx?.close(); compositeAudioCtx = null;
     document.getElementById('countdown-overlay')!.hidden = true;
     document.getElementById('btn-cancel-rec')!.setAttribute('hidden', '');
     document.getElementById('btn-start-rec')!.removeAttribute('hidden');
-    document.getElementById('rec-preview-video')!.setAttribute('hidden', '');
-    document.getElementById('rec-idle')!.hidden = false;
-    document.getElementById('pip-overlay')!.hidden = true;
   });
+
+  // ── Thumbnail + save ─────────────────────────────────────────────────────
 
   async function captureThumbnail(blob: Blob, canvas: HTMLCanvasElement) {
     const url = URL.createObjectURL(blob);
@@ -376,11 +943,9 @@
     vid.src = url; vid.muted = true; vid.preload = 'auto';
     await new Promise<void>(res => vid.addEventListener('loadedmetadata', () => res(), { once: true }));
     if (isFinite(vid.duration) && vid.duration > 0) {
-      // Seekable (e.g. MP4): jump to the midpoint
       vid.currentTime = vid.duration / 2;
       await new Promise<void>(res => vid.addEventListener('seeked', () => res(), { once: true }));
     } else {
-      // MediaRecorder WebM has no seekable index — wait for first buffered frame
       await new Promise<void>(res => {
         if (vid.readyState >= 3) { res(); return; }
         vid.addEventListener('canplay', () => res(), { once: true });
@@ -395,7 +960,6 @@
   function saveRecording() {
     const outFmt   = (document.getElementById('rec-format') as HTMLSelectElement).value;
     const duration = fmtTimeMSS(recSeconds);
-
     document.getElementById('recordings-section')!.hidden = false;
     const list = document.getElementById('recordings-list')!;
     const item = document.createElement('div');
@@ -418,30 +982,25 @@
         <button class="btn-delete" title="Delete recording"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
       </div>`;
 
-    const dlBtn      = item.querySelector('[data-action=download]') as HTMLButtonElement;
-    const previewBtn = item.querySelector('[data-action=preview]') as HTMLButtonElement;
-    const msgEl      = item.querySelector('.conv-msg') as HTMLElement;
+    const dlBtn       = item.querySelector('[data-action=download]') as HTMLButtonElement;
+    const previewBtn  = item.querySelector('[data-action=preview]') as HTMLButtonElement;
+    const msgEl       = item.querySelector('.conv-msg') as HTMLElement;
     const thumbCanvas = item.querySelector('.rec-thumb') as HTMLCanvasElement;
-    const deleteBtn  = item.querySelector('.btn-delete') as HTMLButtonElement;
-
+    const deleteBtn   = item.querySelector('.btn-delete') as HTMLButtonElement;
     let convDone = !converting;
 
     dlBtn.addEventListener('click', async () => {
       if (!convDone) {
         msgEl.textContent = 'Download will begin after conversion completes';
-        msgEl.hidden = false;
-        setTimeout(() => { msgEl.hidden = true; }, 3500);
-        return;
+        msgEl.hidden = false; setTimeout(() => { msgEl.hidden = true; }, 3500); return;
       }
       const { blob, name } = await conversionPromise;
       Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }).click();
     });
-
     previewBtn.addEventListener('click', async () => {
       const { blob } = await conversionPromise;
       window.open(URL.createObjectURL(blob), '_blank');
     });
-
     deleteBtn.addEventListener('click', () => {
       if (!confirm('Delete this recording?')) return;
       item.remove();
@@ -451,8 +1010,7 @@
     if (converting) {
       conversionPromise.then(({ blob, name }) => {
         convDone = true;
-        dlBtn.textContent = 'Download';
-        previewBtn.disabled = false;
+        dlBtn.textContent = 'Download'; previewBtn.disabled = false;
         item.querySelector('.recording-item-name')!.textContent = name;
         item.querySelector('.recording-item-meta')!.textContent = `${fmt(blob.size)} · ${duration}`;
         captureThumbnail(blob, thumbCanvas).catch(() => {});
@@ -460,7 +1018,6 @@
     } else {
       conversionPromise.then(({ blob }) => captureThumbnail(blob, thumbCanvas)).catch(() => {});
     }
-
     list.prepend(item);
   }
 </script>
