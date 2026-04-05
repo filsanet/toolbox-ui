@@ -1,6 +1,7 @@
 ---
 import '../styles/pdf-shared.css';
 import PageGrid from './PageGrid.astro';
+import FileDropzone from './FileDropzone.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
@@ -25,34 +26,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
   <!-- ── PDF mode ── -->
   <div id="mode-pdf">
-    <div class="dropzone" id="dz-pdf">
-      <div class="dz-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="17 8 12 3 7 8"/>
-          <line x1="12" y1="3" x2="12" y2="15"/>
-        </svg>
-      </div>
-      <p><strong>Drop a PDF here</strong> or <label>browse<input type="file" id="pdf-input" accept=".pdf" /></label></p>
-      <small>PDF files only</small>
-    </div>
+    <FileDropzone id="dz-pdf" accept=".pdf" label="Drop a PDF here" hint="PDF files only">
+      <svg slot="chip-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+      </svg>
+    </FileDropzone>
 
     <div id="doc-view" hidden>
-      <div class="doc-bar">
-        <div class="doc-bar-left">
-          <div class="file-chip-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-              <polyline points="14 2 14 8 20 8"/>
-            </svg>
-          </div>
-          <div>
-            <div class="doc-name" id="doc-name"></div>
-            <div class="doc-meta" id="doc-meta"></div>
-          </div>
-        </div>
-        <button class="btn-outline btn-sm" id="btn-change-pdf">Change file</button>
-      </div>
       <PageGrid />
     </div>
   </div>
@@ -114,7 +95,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <script>
   import { setStatus, pdfState, getTesseract,
-           getPDFJS, setupChangePDF, setupSelectAllNone,
+           getPDFJS, setupSelectAllNone,
            updateSelectionCount, renderThumbs, fmt } from '../lib/pdf-shared';
 
   // ── Mode switching ────────────────────────────────────────────────────────────
@@ -134,12 +115,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   // ── PDF dropzone ──────────────────────────────────────────────────────────────
 
   async function loadPDF(file: File) {
-    document.getElementById('dz-pdf')!.hidden = true;
     document.getElementById('thumb-loading')!.hidden = false;
     document.getElementById('doc-view')!.hidden = false;
     document.getElementById('page-grid')!.innerHTML = '';
-    document.getElementById('doc-name')!.textContent = file.name;
-    document.getElementById('doc-meta')!.textContent = fmt(file.size);
     document.dispatchEvent(new CustomEvent('page-grid:expand'));
 
     try {
@@ -147,7 +125,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       pdfState.pdfFile = file;
       pdfState.pdfDoc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
       const n = pdfState.pdfDoc.numPages;
-      document.getElementById('doc-meta')!.textContent = `${fmt(file.size)} · ${n} pages`;
+      const chipMeta = document.querySelector('#dz-pdf-chip .file-chip-meta');
+      if (chipMeta) chipMeta.textContent = `${fmt(file.size)} · ${n} pages`;
       pdfState.selectedPages = new Set(Array.from({ length: n }, (_, i) => i + 1));
       await renderThumbs(n);
       updateSelectionCount();
@@ -158,19 +137,18 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     }
   }
 
-  const dzPdf  = document.getElementById('dz-pdf')!;
-  const pdfIn  = document.getElementById('pdf-input') as HTMLInputElement;
-
-  dzPdf.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('label')) pdfIn.click(); });
-  dzPdf.addEventListener('dragover',  e => { e.preventDefault(); dzPdf.classList.add('over'); });
-  dzPdf.addEventListener('dragleave', e => { if (!dzPdf.contains(e.relatedTarget as Node)) dzPdf.classList.remove('over'); });
-  dzPdf.addEventListener('drop', e => {
-    e.preventDefault(); dzPdf.classList.remove('over');
-    const f = e.dataTransfer?.files[0]; if (f) loadPDF(f);
+  document.getElementById('dz-pdf')!.addEventListener('dropzone:change', async (e: any) => {
+    await loadPDF(e.detail.file);
   });
-  pdfIn.addEventListener('change', () => { if (pdfIn.files?.[0]) loadPDF(pdfIn.files[0]); });
 
-  setupChangePDF();
+  document.getElementById('dz-pdf')!.addEventListener('dropzone:clear', () => {
+    pdfState.pdfDoc = null;
+    pdfState.pdfFile = null;
+    pdfState.selectedPages.clear();
+    document.getElementById('page-grid')!.innerHTML = '';
+    document.getElementById('doc-view')!.hidden = true;
+  });
+
   setupSelectAllNone();
 
   // ── Image dropzone ────────────────────────────────────────────────────────────
