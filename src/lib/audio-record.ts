@@ -1,5 +1,5 @@
 import { nowStamp } from './utils';
-import { getFFmpeg, fetchFile, mimeFor } from './ffmpeg';
+import { transcodeAudioRecording } from './webcodecs-mux';
 
 /**
  * Run a countdown from `seconds` to 0.
@@ -94,7 +94,7 @@ export function startWaveformViz(
 
 /**
  * Convert MediaRecorder chunks to the desired output format.
- * For 'webm', returns the raw blob. For other formats, transcodes via FFmpeg.
+ * For 'webm', returns the raw blob. For other formats, transcodes via WebCodecs.
  * Returns the output blob and a timestamped filename.
  */
 export async function convertRecording(
@@ -103,20 +103,6 @@ export async function convertRecording(
 ): Promise<{ blob: Blob; name: string }> {
   const name = `audio-${nowStamp()}.${outFmt}`;
   const webmBlob = new Blob(chunks, { type: 'audio/webm' });
-
-  if (outFmt === 'webm') {
-    return { blob: webmBlob, name };
-  }
-
-  const codecMap: Record<string, string[]> = {
-    mp3: ['-c:a', 'libmp3lame', '-q:a', '2'],
-    wav: ['-c:a', 'pcm_s16le'],
-  };
-  const ff = await getFFmpeg();
-  await ff.writeFile('input.webm', await fetchFile(webmBlob));
-  await ff.exec(['-i', 'input.webm', ...(codecMap[outFmt] ?? ['-c:a', 'copy']), `output.${outFmt}`]);
-  const data = await ff.readFile(`output.${outFmt}`) as Uint8Array;
-  await ff.deleteFile('input.webm');
-  await ff.deleteFile(`output.${outFmt}`);
-  return { blob: new Blob([data], { type: mimeFor(outFmt) }), name };
+  if (outFmt === 'webm') return { blob: webmBlob, name };
+  return transcodeAudioRecording(webmBlob, outFmt);
 }
