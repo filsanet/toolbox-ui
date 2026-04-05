@@ -27,6 +27,23 @@ const QUALITY_BITRATE = {
   high:     { h264: 8_000_000, vp9: 4_000_000 },
 } as const;
 
+/**
+ * Build an H.264 codec string with the minimum AVC level required for the
+ * given coded dimensions (High profile, no constraints).
+ * avc1.PPCCLL  PP=64 (High), CC=00, LL=level in hex
+ */
+function h264Codec(width: number, height: number): string {
+  const px = Math.ceil(width / 16) * 16 * Math.ceil(height / 16) * 16;
+  let level: number;
+  if      (px <=   414_720) level = 0x1E; // 3.0 — up to ~720×576
+  else if (px <=   921_600) level = 0x1F; // 3.1 — up to 1280×720
+  else if (px <= 2_097_152) level = 0x28; // 4.0 — up to 1920×1080
+  else if (px <= 2_228_224) level = 0x29; // 4.1
+  else if (px <= 5_242_880) level = 0x32; // 5.0 — up to 3840×2160 (4K)
+  else                       level = 0x33; // 5.1
+  return `avc1.6400${level.toString(16).padStart(2, '0')}`;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Layer 1 — Audio decode (via AudioContext; handles any browser-supported format)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -483,7 +500,7 @@ interface EncodedVideoResult {
 
 async function encodeVideoChunks(
   frames: VideoFrame[],
-  codec: 'avc1.42001E' | 'vp09.00.10.08',
+  codec: string,
   width: number, height: number,
   bitrate: number,
   onProgress?: (pct: number) => void,
@@ -692,7 +709,7 @@ export async function transcodeWebMRecording(
     );
     const w = videoTrack.width ?? (frames[0]?.codedWidth ?? 1280);
     const h = videoTrack.height ?? (frames[0]?.codedHeight ?? 720);
-    const encoded = await encodeVideoChunks(frames, 'avc1.42001E', w, h, QUALITY_BITRATE.balanced.h264, onProgress);
+    const encoded = await encodeVideoChunks(frames, h264Codec(w, h), w, h, QUALITY_BITRATE.balanced.h264, onProgress);
     videoResult = { ...encoded, width: w, height: h };
   }
 
@@ -774,7 +791,7 @@ export async function convertVideoFile(
 
   const toMP4 = outFmt === 'mp4' || outFmt === 'mov';
   const bitrate = toMP4 ? QUALITY_BITRATE[quality].h264 : QUALITY_BITRATE[quality].vp9;
-  const vCodec  = toMP4 ? 'avc1.42001E' : 'vp09.00.10.08' as const;
+  const vCodec  = toMP4 ? h264Codec(width, height) : 'vp09.00.10.08';
 
   const videoResult = await encodeVideoChunks(frames, vCodec, width, height, bitrate, onProgress);
 
@@ -811,7 +828,7 @@ export async function trimVideoFile(
   const { frames, audioSamples, width, height } = await decodeVideoFile(data, ext, startSec, endSec);
 
   const toMP4 = outFmt === 'mp4' || outFmt === 'mov';
-  const vCodec = toMP4 ? 'avc1.42001E' : 'vp09.00.10.08' as const;
+  const vCodec = toMP4 ? h264Codec(width, height) : 'vp09.00.10.08';
   const bitrate = toMP4 ? QUALITY_BITRATE.balanced.h264 : QUALITY_BITRATE.balanced.vp9;
 
   const videoResult = await encodeVideoChunks(frames, vCodec, width, height, bitrate, onProgress);
