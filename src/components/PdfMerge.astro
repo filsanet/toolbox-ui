@@ -33,29 +33,101 @@ import FileDropzone from './FileDropzone.astro';
 </div>
 
 <script>
-  import { fmt, setStatus, makeOutputItem } from '../lib/pdf-shared';
+  import { fmt, setStatus, makeOutputItem, getPDFJS } from '../lib/pdf-shared';
+  import { mergePDFs } from '../lib/pdf-merge';
 
   const mergeFiles: File[] = [];
+  const pageCounts = new WeakMap<File, number>();
+  const thumbURLs   = new WeakMap<File, string>();
+
+  async function loadFileMeta(file: File) {
+    try {
+      const lib = await getPDFJS();
+      const buf = await file.arrayBuffer();
+      const doc = await lib.getDocument({ data: buf }).promise;
+      pageCounts.set(file, doc.numPages);
+
+      const page   = await doc.getPage(1);
+      const vp0    = page.getViewport({ scale: 1 });
+      const THUMB_W = 56;
+      const vp     = page.getViewport({ scale: THUMB_W / vp0.width });
+      const canvas = document.createElement('canvas');
+      canvas.width  = vp.width;
+      canvas.height = vp.height;
+      await page.render({ canvasContext: canvas.getContext('2d')!, viewport: vp }).promise;
+      thumbURLs.set(file, canvas.toDataURL());
+      doc.destroy();
+    } catch { /* leave placeholder */ }
+    renderMergeList();
+  }
+
+  let dragIndex = -1;
 
   function renderMergeList() {
     const list = document.getElementById('merge-file-list')!;
     list.innerHTML = '';
+
     mergeFiles.forEach((f, i) => {
+      const pages = pageCounts.get(f);
+      const thumb = thumbURLs.get(f);
       const item = document.createElement('div');
       item.className = 'merge-item';
-      item.innerHTML = `<span class="drag-handle">⠿</span><span class="merge-item-name">${f.name}</span><span class="merge-item-size">${fmt(f.size)}</span><button class="remove-btn" data-i="${i}">×</button>`;
+      item.draggable = true;
+      item.dataset.index = String(i);
+      item.innerHTML = `
+        <span class="drag-handle" title="Drag to reorder">⠿</span>
+        <div class="merge-thumb-wrap">
+          ${thumb
+            ? `<img class="merge-thumb" src="${thumb}" alt="p1" />`
+            : '<div class="merge-thumb-ph"></div>'}
+        </div>
+        <div class="merge-item-info">
+          <span class="merge-item-name">${f.name}</span>
+          <span class="merge-item-size">${fmt(f.size)}</span>
+          ${pages != null ? `<span class="merge-item-pages">${pages} page${pages === 1 ? '' : 's'}</span>` : ''}
+        </div>
+        <button class="remove-btn" aria-label="Remove">×</button>`;
+
       item.querySelector('.remove-btn')!.addEventListener('click', () => {
         mergeFiles.splice(i, 1);
         renderMergeList();
-        document.getElementById('merge-actions')!.hidden = mergeFiles.length === 0;
       });
+
+      item.addEventListener('dragstart', e => {
+        dragIndex = i;
+        setTimeout(() => item.classList.add('dragging'), 0);
+        e.dataTransfer!.effectAllowed = 'move';
+      });
+      item.addEventListener('dragend', () => {
+        item.classList.remove('dragging');
+        list.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+      });
+      item.addEventListener('dragover', e => {
+        e.preventDefault();
+        e.dataTransfer!.dropEffect = 'move';
+        if (dragIndex !== i) item.classList.add('drag-over');
+      });
+      item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
+      item.addEventListener('drop', e => {
+        e.preventDefault();
+        item.classList.remove('drag-over');
+        if (dragIndex < 0 || dragIndex === i) return;
+        const [moved] = mergeFiles.splice(dragIndex, 1);
+        mergeFiles.splice(i, 0, moved);
+        renderMergeList();
+      });
+
       list.appendChild(item);
     });
+
     document.getElementById('merge-actions')!.hidden = mergeFiles.length === 0;
   }
 
   document.getElementById('dz-merge')!.addEventListener('dropzone:change', (e: any) => {
-    for (const f of (e.detail.files as File[])) mergeFiles.push(f);
+    for (const f of (e.detail.files as File[])) {
+      mergeFiles.push(f);
+      loadFileMeta(f);
+    }
     renderMergeList();
   });
 
@@ -71,13 +143,128 @@ import FileDropzone from './FileDropzone.astro';
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span> Merging…';
     setStatus('status-merge', '');
-    await new Promise(r => setTimeout(r, 800));
-    const list = document.getElementById('out-merge-list')!;
-    list.innerHTML = '';
-    list.appendChild(makeOutputItem('merged.pdf', fmt(mergeFiles.reduce((s, f) => s + f.size, 0))));
-    document.getElementById('out-merge')!.hidden = false;
-    setStatus('status-merge', 'Done.');
-    btn.disabled = false;
-    btn.textContent = 'Merge PDFs';
+
+    try {
+      const blob  = await mergePDFs(mergeFiles);
+      const fname = 'merged.pdf';
+      const list  = document.getElementById('out-merge-list')!;
+      list.innerHTML = '';
+      list.appendChild(makeOutputItem(fname, fmt(blob.size), blob));
+      document.getElementById('out-merge')!.hidden = false;
+      setStatus('status-merge', `Done — ${mergeFiles.length} PDFs merged.`);
+    } catch (err: any) {
+      setStatus('status-merge', err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Merge PDFs';
+    }
   });
 </script>
+
+<style>
+  .merge-file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .merge-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    cursor: default;
+    transition: opacity 0.15s, border-color 0.15s;
+  }
+
+  .merge-item.dragging  { opacity: 0.4; }
+  .merge-item.drag-over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+
+  .drag-handle {
+    color: var(--text-muted);
+    cursor: grab;
+    font-size: 18px;
+    line-height: 1;
+    padding: 0 2px;
+    flex-shrink: 0;
+  }
+  .drag-handle:active { cursor: grabbing; }
+
+  .merge-thumb-wrap {
+    flex-shrink: 0;
+    width: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .merge-thumb {
+    display: block;
+    width: 56px;
+    height: auto;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+  }
+
+  .merge-thumb-ph {
+    width: 56px;
+    height: 72px;
+    border-radius: 3px;
+    background: var(--border);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.4; }
+  }
+
+  .merge-item-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .merge-item-name {
+    font-size: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .merge-item-size,
+  .merge-item-pages {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .remove-btn {
+    flex-shrink: 0;
+    background: none;
+    border: 2px solid var(--text-muted);
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .remove-btn:hover {
+    color: var(--text);
+    border-color: var(--text);
+    background: var(--border);
+  }
+</style>
