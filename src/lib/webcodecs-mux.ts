@@ -1,11 +1,13 @@
 /**
  * webcodecs-mux.ts
  * Encode/decode/mux audio and video using the native browser WebCodecs API.
- * No WASM — container I/O via mp4-muxer / webm-muxer / mp4box (pure JS).
+ * No WASM — container I/O via mediabunny / mp4box (pure JS).
  */
 
-import { Muxer as Mp4Muxer, ArrayBufferTarget as Mp4Target } from 'mp4-muxer';
-import { Muxer as WebMMuxer, ArrayBufferTarget as WebMTarget } from 'webm-muxer';
+import {
+  Output, Mp4OutputFormat, WebMOutputFormat,
+  BufferTarget, EncodedVideoPacketSource, EncodedAudioPacketSource, EncodedPacket,
+} from 'mediabunny';
 import { createFile, DataStream, Endianness } from 'mp4box';
 
 // @ts-ignore — lamejs is a CJS module without types
@@ -223,18 +225,15 @@ export async function encodeAAC(
   await encoder.flush();
   encoder.close();
 
-  const target = new Mp4Target();
-  const muxer  = new Mp4Muxer({
-    target,
-    audio: { codec: 'aac', sampleRate, numberOfChannels },
-    fastStart: 'in-memory',
-    firstTimestampBehavior: 'offset',
-  });
-  for (let i = 0; i < audioChunks.length; i++) {
-    muxer.addAudioChunk(audioChunks[i], audioMetas[i]);
-  }
-  muxer.finalize();
-  return new Uint8Array(target.buffer);
+  const target = new BufferTarget();
+  const audioSource = new EncodedAudioPacketSource('aac');
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
+  output.addAudioTrack(audioSource);
+  await output.start();
+  for (let i = 0; i < audioChunks.length; i++)
+    await audioSource.add(EncodedPacket.fromEncodedChunk(audioChunks[i]), audioMetas[i]);
+  await output.finalize();
+  return new Uint8Array(target.buffer!);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -598,39 +597,42 @@ async function decodeVideoChunks(
 // Layer 6 — Mux helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-function muxMP4(
+async function muxMP4(
   video: { chunks: EncodedVideoChunk[]; metas: (EncodedVideoChunkMetadata | null)[]; width: number; height: number } | null,
   audio: { chunks: EncodedAudioChunk[]; metas: (EncodedAudioChunkMetadata | null)[]; sampleRate: number; numberOfChannels: number } | null,
-): Uint8Array {
-  const target = new Mp4Target();
-  const muxer  = new Mp4Muxer({
-    target,
-    video: video ? { codec: 'avc', width: video.width, height: video.height } : undefined,
-    audio: audio ? { codec: 'aac', sampleRate: audio.sampleRate, numberOfChannels: audio.numberOfChannels } : undefined,
-    fastStart: 'in-memory',
-    firstTimestampBehavior: 'offset',
-  });
-  if (video) for (let i = 0; i < video.chunks.length; i++) muxer.addVideoChunk(video.chunks[i], video.metas[i] ?? undefined);
-  if (audio) for (let i = 0; i < audio.chunks.length; i++) muxer.addAudioChunk(audio.chunks[i], audio.metas[i] ?? undefined);
-  muxer.finalize();
-  return new Uint8Array(target.buffer);
+): Promise<Uint8Array> {
+  const target = new BufferTarget();
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
+  let videoSource: EncodedVideoPacketSource | undefined;
+  let audioSource: EncodedAudioPacketSource | undefined;
+  if (video) { videoSource = new EncodedVideoPacketSource('avc'); output.addVideoTrack(videoSource); }
+  if (audio) { audioSource = new EncodedAudioPacketSource('aac'); output.addAudioTrack(audioSource); }
+  await output.start();
+  if (video) for (let i = 0; i < video.chunks.length; i++)
+    await videoSource!.add(EncodedPacket.fromEncodedChunk(video.chunks[i]), video.metas[i] ?? undefined);
+  if (audio) for (let i = 0; i < audio.chunks.length; i++)
+    await audioSource!.add(EncodedPacket.fromEncodedChunk(audio.chunks[i]), audio.metas[i] ?? undefined);
+  await output.finalize();
+  return new Uint8Array(target.buffer!);
 }
 
-function muxWebM(
+async function muxWebM(
   video: { chunks: EncodedVideoChunk[]; metas: (EncodedVideoChunkMetadata | null)[]; width: number; height: number } | null,
   audio: { chunks: EncodedAudioChunk[]; metas: (EncodedAudioChunkMetadata | null)[]; sampleRate: number; numberOfChannels: number } | null,
-): Uint8Array {
-  const target = new WebMTarget();
-  const muxer  = new WebMMuxer({
-    target,
-    video: video ? { codec: 'V_VP9', width: video.width, height: video.height } : undefined,
-    audio: audio ? { codec: 'A_OPUS', sampleRate: audio.sampleRate, numberOfChannels: audio.numberOfChannels } : undefined,
-    firstTimestampBehavior: 'offset',
-  });
-  if (video) for (let i = 0; i < video.chunks.length; i++) muxer.addVideoChunk(video.chunks[i], video.metas[i] ?? undefined);
-  if (audio) for (let i = 0; i < audio.chunks.length; i++) muxer.addAudioChunk(audio.chunks[i], audio.metas[i] ?? undefined);
-  muxer.finalize();
-  return new Uint8Array(target.buffer);
+): Promise<Uint8Array> {
+  const target = new BufferTarget();
+  const output = new Output({ format: new WebMOutputFormat(), target });
+  let videoSource: EncodedVideoPacketSource | undefined;
+  let audioSource: EncodedAudioPacketSource | undefined;
+  if (video) { videoSource = new EncodedVideoPacketSource('vp9'); output.addVideoTrack(videoSource); }
+  if (audio) { audioSource = new EncodedAudioPacketSource('opus'); output.addAudioTrack(audioSource); }
+  await output.start();
+  if (video) for (let i = 0; i < video.chunks.length; i++)
+    await videoSource!.add(EncodedPacket.fromEncodedChunk(video.chunks[i]), video.metas[i] ?? undefined);
+  if (audio) for (let i = 0; i < audio.chunks.length; i++)
+    await audioSource!.add(EncodedPacket.fromEncodedChunk(audio.chunks[i]), audio.metas[i] ?? undefined);
+  await output.finalize();
+  return new Uint8Array(target.buffer!);
 }
 
 // Encode Opus audio from PCM for WebM audio mux
@@ -755,7 +757,7 @@ export async function transcodeWebMRecording(
     // If AAC is not available (e.g. headless browser) produce video-only MP4
   }
 
-  const bytes = muxMP4(videoResult, audioResult);
+  const bytes = await muxMP4(videoResult, audioResult);
   return { blob: new Blob([bytes], { type: mimeFor(outFmt) }), name };
 }
 
@@ -827,12 +829,12 @@ export async function convertVideoFile(
     const audioResult = audioSamples
       ? { ...(await encodeAacChunks(audioSamples.samples, audioSamples.sampleRate, audioSamples.numberOfChannels)), sampleRate: audioSamples.sampleRate, numberOfChannels: audioSamples.numberOfChannels }
       : null;
-    bytes = muxMP4({ ...videoResult, width, height }, audioResult);
+    bytes = await muxMP4({ ...videoResult, width, height }, audioResult);
   } else {
     const audioResult = audioSamples
       ? { ...(await encodeOpus(audioSamples.samples, audioSamples.sampleRate, audioSamples.numberOfChannels)), sampleRate: audioSamples.sampleRate, numberOfChannels: audioSamples.numberOfChannels }
       : null;
-    bytes = muxWebM({ ...videoResult, width, height }, audioResult);
+    bytes = await muxWebM({ ...videoResult, width, height }, audioResult);
   }
 
   return new Blob([bytes], { type: mimeFor(outFmt) });
@@ -869,12 +871,12 @@ export async function trimVideoFile(
         .then(r => r.supported).catch(() => false);
       if (aacOk) audioResult = { ...(await encodeAacChunks(audioSamples.samples, sr, nc)), sampleRate: sr, numberOfChannels: nc };
     }
-    bytes = muxMP4({ ...videoResult, width, height }, audioResult);
+    bytes = await muxMP4({ ...videoResult, width, height }, audioResult);
   } else {
     const audioResult = audioSamples
       ? { ...(await encodeOpus(audioSamples.samples, audioSamples.sampleRate, audioSamples.numberOfChannels)), sampleRate: audioSamples.sampleRate, numberOfChannels: audioSamples.numberOfChannels }
       : null;
-    bytes = muxWebM({ ...videoResult, width, height }, audioResult);
+    bytes = await muxWebM({ ...videoResult, width, height }, audioResult);
   }
 
   return new Blob([bytes], { type: mimeFor(outFmt) });
@@ -905,11 +907,15 @@ export async function trimAudioFile(
     data = await encodeAAC(trimmed, sampleRate, numberOfChannels);
   } else if (outFmt === 'webm') {
     const { chunks, metas } = await encodeOpus(trimmed, sampleRate, numberOfChannels);
-    const tgt  = new WebMTarget();
-    const muxr = new WebMMuxer({ target: tgt, audio: { codec: 'A_OPUS', sampleRate, numberOfChannels }, firstTimestampBehavior: 'offset' });
-    for (let i = 0; i < chunks.length; i++) muxr.addAudioChunk(chunks[i], metas[i] ?? undefined);
-    muxr.finalize();
-    data = new Uint8Array(tgt.buffer);
+    const tgt = new BufferTarget();
+    const audioSrc = new EncodedAudioPacketSource('opus');
+    const opusOut = new Output({ format: new WebMOutputFormat(), target: tgt });
+    opusOut.addAudioTrack(audioSrc);
+    await opusOut.start();
+    for (let i = 0; i < chunks.length; i++)
+      await audioSrc.add(EncodedPacket.fromEncodedChunk(chunks[i]), metas[i] ?? undefined);
+    await opusOut.finalize();
+    data = new Uint8Array(tgt.buffer!);
   } else {
     throw new Error(`Unsupported audio output format: ${outFmt}`);
   }
