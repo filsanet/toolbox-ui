@@ -10,6 +10,10 @@
 
 ## Code Guidelines
 
+- Write tests first! use red/green test driven development.
+- Avoid adding new dependencies unless absolutely necessary.
+
+For Astro,
 - Adopt the "Thin page, Thick component" philosophy.
   - Keep src/pages/*.astro files very light. 
   - Move UI rendering, CSS, props, and interactivity into src/components.
