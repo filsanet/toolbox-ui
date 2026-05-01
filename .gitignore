@@ -29,6 +29,7 @@ pnpm-debug.log*
 # test artifacts
 .vitest-attachments/
 src/lib/__screenshots__/
+coverage/
 
 # claude local settings (personal overrides)
 .claude/settings.local.json
