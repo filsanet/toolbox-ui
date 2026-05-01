@@ -6,7 +6,7 @@ export default defineConfig({
     exclude: ['src/**/*.browser.test.ts'],
     coverage: {
       provider: 'v8', // or 'istanbul'
-      reporter: ['text', 'lcov'],
+      reporter: ['text', 'lcov', 'cobertura'],
     },
   },
 });
