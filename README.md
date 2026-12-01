@@ -48,12 +48,18 @@ When displaying audio, it should use a canvas that displays the waveform.
 * Use Astro
   * Minimize external JavaScript/TypeScript package dependencies as much as possible.
     * Will make an exception for self-contained dependencies that provide real value, like tesseract OCR or GSAP.
+  * Most of the toolbox tool code should be implemented in components, and then included in very lightweight pages.
+  * Prioritize the creation and maintenance of a test suite, so that changes can be verified and regressions prevented.
+  * Use Typescript.
   * Output should be able to run in-browser, with no server backend.
 
 * Fully localized in both Japanese and English. Show Japanese based on the Accept-Language header. Defaults to English otherwise.
 
-* Beautiful, attractive UI that is minimal and tasteful, and can easily be whitelabeled via configuration at build time.
+* Beautiful, attractive UI that is minimal and tasteful.
   * Support both light and dark themes.
+  * Keep the design corporate but casual.
+  * Use animations judiciously to make the interactions feel good.
+  * Make the name and icon for the site to be easily whitelabeled via configuration at build time.
 
 ----
 
