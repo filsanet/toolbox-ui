@@ -18,7 +18,7 @@ When a PDF is uploaded, the pages appear as thumbnails in a grid. Each thumbnail
   * Video Settings should include  resolution - SD, HF, or ultra HD
   * have a 5 second countdown before recording starts
   * Video layout for screen recording should include options for picture in picture, or tiled, with the camera feed being overlayed on the screen recording.
-* video/edit - Video editor - using ffmpeg in the browser, allows to trim
+* video/edit - Video editor - using ffmpeg in the browser, allows to trim video.
 
 ## Audio Tools
 
@@ -32,6 +32,18 @@ When a PDF is uploaded, the pages appear as thumbnails in a grid. Each thumbnail
 ## Wordcloud Tools
 
 * wordcloud/ - Wordcloud generator - should support Japanese and English, and do word segmentation for Japanese. Should also have stopword lists for english and Japanese.
+
+# Non-functional Requirements
+
+* Use Astro
+  * Minimize external JavaScript/TypeScript package dependencies as much as possible.
+    * Will make an exception for self-contained dependencies that provide real value, like tesseract OCR or GSAP.
+  * Output should be able to run in-browser, with no server backend.
+
+* Fully localized in both Japanese and English. Show Japanese based on the Accept-Language header. Defaults to English otherwise.
+
+* Beautiful, attractive UI that is minimal and tasteful, and can easily be whitelabeled via configuration at build time.
+  * Support both light and dark themes.
 
 ----
 
