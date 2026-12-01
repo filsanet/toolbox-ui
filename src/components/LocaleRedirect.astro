@@ -1,0 +1,28 @@
+---
+import { site } from '../config/site';
+const base = import.meta.env.BASE_URL;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{site.name}</title>
+    <noscript><meta http-equiv="refresh" content={`0; url=${base}en/`} /></noscript>
+    <script>
+      import { pickLocale } from '../i18n/utils';
+      let stored: string | null = null;
+      try {
+        stored = localStorage.getItem('tb-lang');
+      } catch {
+        /* ignore */
+      }
+      const lang = pickLocale(navigator.languages ?? [navigator.language], stored);
+      location.replace(`${import.meta.env.BASE_URL}${lang}/`);
+    </script>
+  </head>
+  <body>
+    <p><a href={`${base}en/`}>English</a> · <a href={`${base}ja/`} lang="ja">日本語</a></p>
+  </body>
+</html>

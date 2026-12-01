@@ -1,0 +1,6 @@
+[
+  { "id": "pdf", "order": 1, "icon": "pdf", "name": { "en": "PDF", "ja": "PDF" } },
+  { "id": "video", "order": 2, "icon": "video", "name": { "en": "Video", "ja": "動画" } },
+  { "id": "audio", "order": 3, "icon": "audio", "name": { "en": "Audio", "ja": "音声" } },
+  { "id": "text", "order": 4, "icon": "text", "name": { "en": "Text", "ja": "テキスト" } }
+]

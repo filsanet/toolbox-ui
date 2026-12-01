@@ -1,0 +1,52 @@
+---
+import { useTranslations } from '../../i18n/utils';
+import type { Locale } from '../../i18n/ui';
+const t = useTranslations(Astro.props.lang as Locale);
+---
+
+<button
+  type="button"
+  class="rail-btn"
+  data-theme-toggle
+  data-label-light={t('theme.toLight')}
+  data-label-dark={t('theme.toDark')}
+  aria-label={t('theme.toDark')}
+>
+  <svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4"></circle>
+    <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+  </svg>
+  <svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path>
+  </svg>
+</button>
+
+<style>
+  .rail-btn {
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 160ms ease, color 160ms ease;
+  }
+  .rail-btn:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+  /* Show the icon of the theme you would switch to. */
+  .sun {
+    display: none;
+  }
+  :global([data-theme='dark']) .sun {
+    display: block;
+  }
+  :global([data-theme='dark']) .moon {
+    display: none;
+  }
+</style>

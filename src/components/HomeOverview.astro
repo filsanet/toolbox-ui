@@ -1,0 +1,111 @@
+---
+import FamilyIcon from './shell/FamilyIcon.astro';
+import { useTranslations } from '../i18n/utils';
+import { loadCatalog } from '../lib/catalog';
+import { toolPath } from '../lib/tools';
+import type { Locale } from '../i18n/ui';
+
+const lang = Astro.props.lang as Locale;
+const t = useTranslations(lang);
+const catalog = await loadCatalog();
+const base = import.meta.env.BASE_URL;
+---
+
+<div class="home">
+  <h1>{t('home.title')}</h1>
+  <p class="lead">{t('home.lead')}</p>
+  {
+    catalog.map((f) => (
+      <section class="family" aria-labelledby={`fam-${f.id}`}>
+        <h2 id={`fam-${f.id}`}>
+          <span class="icon">
+            <FamilyIcon icon={f.icon} size={17} />
+          </span>
+          {f.name[lang]}
+        </h2>
+        <ul>
+          {f.tools.map((tool) => (
+            <li>
+              <a href={`${base}${toolPath(lang, tool)}`} data-status={tool.status}>
+                <span class="name">{tool.name[lang]}</span>
+                <span class="desc">{tool.description[lang]}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .home {
+    padding: 36px 40px;
+    max-width: 1200px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+  .lead {
+    margin: 6px 0 28px;
+    color: var(--muted);
+  }
+  .family {
+    margin-bottom: 24px;
+  }
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  a {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 150ms ease, transform 150ms var(--ease), box-shadow 150ms ease;
+  }
+  a:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow);
+    transform: translateY(-1px);
+  }
+  .name {
+    font-weight: 600;
+  }
+  .desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+</style>

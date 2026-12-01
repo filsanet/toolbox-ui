@@ -1,0 +1,80 @@
+---
+import { useTranslations } from '../../i18n/utils';
+import type { Locale } from '../../i18n/ui';
+
+interface Props {
+  lang: Locale;
+  accept: string;
+  title: string;
+}
+const { lang, accept, title } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<label class="drop" data-file-drop>
+  <input type="file" accept={accept} class="visually-hidden" data-file-input />
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"></path><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg>
+  <span class="title">{title}</span>
+  <span class="or">{t('drop.or')}</span>
+  <span class="btn">{t('drop.browse')}</span>
+</label>
+
+<script>
+  // Any [data-file-drop] dispatches a bubbling "filechosen" CustomEvent<File>.
+  for (const zone of document.querySelectorAll<HTMLLabelElement>('[data-file-drop]')) {
+    const input = zone.querySelector<HTMLInputElement>('[data-file-input]')!;
+    const emit = (file: File | undefined) => {
+      if (file) zone.dispatchEvent(new CustomEvent<File>('filechosen', { detail: file, bubbles: true }));
+    };
+    input.addEventListener('change', () => {
+      emit(input.files?.[0]);
+      input.value = '';
+    });
+    zone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      zone.dataset.over = '';
+    });
+    zone.addEventListener('dragleave', () => delete zone.dataset.over);
+    zone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      delete zone.dataset.over;
+      emit(e.dataTransfer?.files[0]);
+    });
+  }
+</script>
+
+<style>
+  .drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 56px 24px;
+    border: 1.5px dashed var(--border-strong);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color 150ms ease, background 150ms ease, transform 200ms var(--ease);
+  }
+  .drop:hover,
+  .drop[data-over] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .drop[data-over] {
+    transform: scale(1.01);
+  }
+  .drop:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .or {
+    font-size: 13px;
+  }
+</style>

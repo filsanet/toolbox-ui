@@ -1,0 +1,31 @@
+---
+import { site } from '../../config/site';
+const href = Astro.props.href as string;
+---
+
+<a class="mark" href={href} aria-label={site.name} title={site.name}>
+  {site.logo ? <img src={site.logo} alt="" width="38" height="38" /> : <span>{site.mark}</span>}
+</a>
+
+<style>
+  .mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    overflow: hidden;
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

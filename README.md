@@ -63,46 +63,56 @@ When displaying audio, it should use a canvas that displays the waveform.
 
 ----
 
-# Astro Starter Kit: Minimal
+# Development
 
-```sh
-bun create astro@latest -- --template minimal
-```
+Requires [Bun](https://bun.sh) and Node 22+.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+| Command              | Action                                                      |
+| :------------------- | :---------------------------------------------------------- |
+| `bun install`        | Install dependencies                                        |
+| `bun dev`            | Dev server at `localhost:4321`                              |
+| `bun run build`      | Static build to `./dist/` (no server needed, works offline) |
+| `bun run preview`    | Serve the built site locally                                |
+| `bun run test`       | Unit and component tests (Vitest + Astro Container API)     |
+| `bun run test:e2e`   | End-to-end tests (Playwright, builds the site first)        |
+| `bun run check`      | Type-check `.astro` and `.ts` files                         |
 
-## 🚀 Project Structure
+If Playwright's own browser download isn't available (for example on an intranet), point the
+E2E tests at an installed Chromium with `PW_CHROMIUM_PATH=/path/to/chromium bun run test:e2e`.
 
-Inside of your Astro project, you'll see the following folders and files:
+## White-labelling
+
+Set these when building:
+
+| Variable             | Default        | Purpose                                         |
+| :------------------- | :------------- | :---------------------------------------------- |
+| `PUBLIC_SITE_NAME`   | `tig-toolbox`  | Product name in titles and UI                   |
+| `PUBLIC_SITE_MARK`   | `tig`          | Text inside the square logo mark                |
+| `PUBLIC_SITE_LOGO`   | (none)         | Image under `public/` that replaces the mark    |
+| `PUBLIC_SITE_ACCENT` | `#C8102E`      | Brand accent colour                             |
+| `SITE_BASE`          | `/`            | Base path when hosted under a sub-directory     |
+
+## Layout
 
 ```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+src/
+├── config/site.ts         White-label settings
+├── data/*.json            Tool families and tools (content collections)
+├── i18n/                  English and Japanese strings, locale helpers
+├── layouts/AppShell.astro Icon rail + sliding tool drawer + main area
+├── components/            UI components (shell, tool header, tool UIs)
+├── lib/                   Shared logic (catalogue, shell behaviour)
+├── tools/<family>/        Per-tool logic, kept framework-free and unit-tested
+└── pages/                 Thin routes: /, /[lang]/, /[lang]/[family]/[tool]/
+tests/
+├── unit/                  Pure logic tests
+├── components/            Astro component rendering tests
+└── e2e/                   Playwright browser tests
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+Adding a tool: add an entry to `src/data/tools.json`, build its UI in
+`src/components/tools/<family>/` and logic in `src/tools/<family>/`, then register it in
+`src/components/ToolView.astro`. Until it is registered the page shows "coming soon".
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `bun install`             | Installs dependencies                            |
-| `bun dev`             | Starts local dev server at `localhost:4321`      |
-| `bun build`           | Build your production site to `./dist/`          |
-| `bun preview`         | Preview your build locally, before deploying     |
-| `bun astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `bun astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Language: `/` picks `/ja/` for Japanese browsers and `/en/` otherwise (static hosting can't read
+the `Accept-Language` header, so the browser's language list is used). A manual switch is remembered.

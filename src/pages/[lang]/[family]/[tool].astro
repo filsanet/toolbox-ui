@@ -1,0 +1,25 @@
+---
+import AppShell from '../../../layouts/AppShell.astro';
+import ToolView from '../../../components/ToolView.astro';
+import { loadCatalog } from '../../../lib/catalog';
+import { locales, type Locale } from '../../../i18n/ui';
+
+export async function getStaticPaths() {
+  const catalog = await loadCatalog();
+  return locales.flatMap((lang) =>
+    catalog.flatMap((family) =>
+      family.tools.map((tool) => ({
+        params: { lang, family: family.id, tool: tool.slug },
+        props: { family, tool },
+      })),
+    ),
+  );
+}
+
+const lang = Astro.params.lang as Locale;
+const { family, tool } = Astro.props;
+---
+
+<AppShell lang={lang} title={`${family.name[lang]} ${tool.name[lang]}`} family={family.id} toolId={tool.id}>
+  <ToolView lang={lang} family={family} tool={tool} />
+</AppShell>
