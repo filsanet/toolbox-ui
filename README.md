@@ -14,13 +14,23 @@ When a PDF is uploaded, the pages appear as thumbnails in a grid. Each thumbnail
 
 ## Video Tools
 
+Video tools should support MP4 and WEBM.
+
 * video/record - Video recorder, including screen recording.
   * Video Settings should include  resolution - SD, HF, or ultra HD
   * have a 5 second countdown before recording starts
   * Video layout for screen recording should include options for picture in picture, or tiled, with the camera feed being overlayed on the screen recording.
-* video/edit - Video editor - using ffmpeg in the browser, allows to trim video.
+
+* video/edit - Video editor - completely in-browser video editing.
+
+* video/extract audio - Extract audio from a video file. Save as MP3, WAV, AAC.
+
+* video/converter - convert between mkv, mp4, and webm.
 
 ## Audio Tools
+
+Audio tools should support: MP3, FLAC, Opus, Vorbis, PCM (WAV), and AAC.
+When displaying audio, it should use a canvas that displays the waveform.
 
 * audio/record - Audio recorder
   * Audio recorder should record from microphone, or capture system audio
