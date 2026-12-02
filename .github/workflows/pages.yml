@@ -1,0 +1,73 @@
+# Builds the static site and publishes it to GitHub Pages (gh-pages branch).
+#
+#   push to claude-rewrite        -> https://<owner>.github.io/<repo>/
+#   PR targeting claude-rewrite   -> https://<owner>.github.io/<repo>/pr-preview/pr-<n>/
+#                                    (comment posted on the PR, removed when it closes)
+name: Pages
+
+on:
+  push:
+    branches: [claude-rewrite]
+  pull_request:
+    branches: [claude-rewrite]
+    types: [opened, reopened, synchronize, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Every job pushes to gh-pages, so run them one at a time.
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+env:
+  SITE: https://${{ github.repository_owner }}.github.io
+
+jobs:
+  deploy-main:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: dist
+          # Keep PR previews when the root site is replaced.
+          clean-exclude: pr-preview/
+
+  preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+        if: github.event.action != 'closed'
+
+      - run: bun install --frozen-lockfile
+        if: github.event.action != 'closed'
+
+      - run: bun run build
+        if: github.event.action != 'closed'
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/
+
+      # Deploys on open/sync, removes the preview on close, and keeps a
+      # sticky comment on the PR with the preview URL.
+      - uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: dist
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
