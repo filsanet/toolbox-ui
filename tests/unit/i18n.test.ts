@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickLocale, swapLocale, useTranslations } from '../../src/i18n/utils';
+import { formatMessage, pickLocale, swapLocale, useTranslations } from '../../src/i18n/utils';
 import { ui } from '../../src/i18n/ui';
 
 describe('pickLocale', () => {
@@ -35,5 +35,15 @@ describe('translations', () => {
   it('fills placeholders', () => {
     expect(useTranslations('en')('save.selected', { n: 2, total: 5 })).toBe('2 of 5 selected');
     expect(useTranslations('ja')('save.selected', { n: 2, total: 5 })).toBe('5ページ中2ページを選択');
+  });
+});
+
+describe('formatMessage plurals', () => {
+  it('picks singular or plural by the value', () => {
+    expect(formatMessage('{n} {n|file|files}', { n: 1 })).toBe('1 file');
+    expect(formatMessage('{n} {n|file|files}', { n: 3 })).toBe('3 files');
+  });
+  it('keeps the template when filled with a placeholder', () => {
+    expect(formatMessage('{n} {n|page|pages}', { n: '{n}' })).toBe('{n} {n|page|pages}');
   });
 });
