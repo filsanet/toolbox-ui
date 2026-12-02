@@ -1,0 +1,15 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import HomeOverview from '../../components/HomeOverview.astro';
+import { site } from '../../config/site';
+import { locales, type Locale } from '../../i18n/ui';
+
+export function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Locale;
+---
+
+<AppShell lang={lang} title={site.name}>
+  <HomeOverview lang={lang} />
+</AppShell>

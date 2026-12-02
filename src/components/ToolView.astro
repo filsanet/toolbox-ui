@@ -1,0 +1,23 @@
+---
+import ToolHeader from './ToolHeader.astro';
+import ComingSoon from './tools/ComingSoon.astro';
+import SavePages from './tools/pdf/SavePages.astro';
+import type { Locale } from '../i18n/ui';
+import type { FamilyWithTools, ToolData } from '../lib/tools';
+
+interface Props {
+  lang: Locale;
+  family: FamilyWithTools;
+  tool: ToolData;
+}
+const { lang, family, tool } = Astro.props;
+
+// Map tool ids to their implementation. Tools not listed show "coming soon".
+const implementations = {
+  'pdf-save-pages': SavePages,
+} as const;
+const Impl = implementations[tool.id as keyof typeof implementations];
+---
+
+<ToolHeader lang={lang} family={family.name[lang]} tool={tool.name[lang]} description={tool.description[lang]} />
+{Impl ? <Impl lang={lang} /> : <ComingSoon lang={lang} />}

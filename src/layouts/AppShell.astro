@@ -1,0 +1,73 @@
+---
+import '../styles/global.css';
+import Rail from '../components/shell/Rail.astro';
+import ToolDrawer from '../components/shell/ToolDrawer.astro';
+import { site } from '../config/site';
+import { loadCatalog } from '../lib/catalog';
+import type { Locale } from '../i18n/ui';
+
+interface Props {
+  lang: Locale;
+  title: string;
+  /** Family of the current page, for the rail's "current" marker. */
+  family?: string;
+  /** Tool id of the current page, for the drawer's "current" marker. */
+  toolId?: string;
+}
+
+const { lang, title, family, toolId } = Astro.props;
+const catalog = await loadCatalog();
+const fullTitle = title === site.name ? site.name : `${title} · ${site.name}`;
+---
+
+<!doctype html>
+<html lang={lang} class="preload" style={`--accent: ${site.accent}`} data-drawer="open">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
+    <title>{fullTitle}</title>
+    <script is:inline>
+      // Apply saved theme and drawer state before first paint.
+      (function () {
+        var d = document.documentElement;
+        var get = function (k) {
+          try { return localStorage.getItem(k); } catch (e) { return null; }
+        };
+        var theme = get('tb-theme');
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        d.dataset.theme = theme;
+        if (get('tb-drawer') === 'closed') d.dataset.drawer = 'closed';
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { d.classList.remove('preload'); });
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="shell">
+      <Rail lang={lang} families={catalog} current={family} />
+      <ToolDrawer lang={lang} families={catalog} currentTool={toolId} />
+      <main class="main" id="main">
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>
+
+<style>
+  .shell {
+    display: flex;
+    height: 100vh;
+    height: 100dvh;
+  }
+  .main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+</style>

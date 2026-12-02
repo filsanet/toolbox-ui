@@ -1,0 +1,214 @@
+---
+import FileDrop from '../../ui/FileDrop.astro';
+import { useTranslations } from '../../../i18n/utils';
+import type { Locale } from '../../../i18n/ui';
+
+const lang = Astro.props.lang as Locale;
+const t = useTranslations(lang);
+// Strings the client script fills in at runtime ({n}, {total} placeholders kept).
+const strings = {
+  pages: t('pdf.pages', { n: '{n}' }),
+  page: t('pdf.page', { n: '{n}' }),
+  selected: t('save.selected', { n: '{n}', total: '{total}' }),
+  error: t('drop.error'),
+  loading: t('pdf.loading'),
+  saving: t('save.saving'),
+  action: t('save.action'),
+};
+---
+
+<div class="save-pages" data-save-pages data-strings={JSON.stringify(strings)}>
+  <div class="empty" data-empty>
+    <FileDrop lang={lang} accept="application/pdf,.pdf" title={t('drop.title')} />
+    <p class="error" role="alert" data-error hidden></p>
+  </div>
+
+  <div class="loaded" data-loaded hidden>
+    <div class="toolbar">
+      <div class="file">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg>
+        <span class="file-name" data-file-name></span>
+        <span class="file-meta" data-file-meta></span>
+        <label class="replace">
+          <input type="file" accept="application/pdf,.pdf" class="visually-hidden" data-replace />
+          {t('drop.replace')}
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" data-select-all>{t('save.selectAll')}</button>
+        <button type="button" class="btn" data-select-none>{t('save.clear')}</button>
+        <span class="count" aria-live="polite" data-count></span>
+        <button type="button" class="btn btn-primary save" data-save disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"></path></svg>
+          <span data-save-label>{t('save.action')}</span>
+        </button>
+      </div>
+    </div>
+    <p class="status" data-status hidden>{t('pdf.loading')}</p>
+    <ol class="grid" data-grid></ol>
+  </div>
+
+  <template data-thumb-template>
+    <li class="thumb">
+      <button type="button" class="page" aria-pressed="false">
+        <span class="sheet"></span>
+        <span class="check" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+        </span>
+      </button>
+      <span class="num"></span>
+    </li>
+  </template>
+</div>
+
+<script>
+  import { mountSavePages } from '../../../tools/pdf/save-pages-client';
+  for (const el of document.querySelectorAll<HTMLElement>('[data-save-pages]')) mountSavePages(el);
+</script>
+
+<style>
+  .save-pages {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .empty {
+    padding: 32px 28px;
+    max-width: 760px;
+  }
+  .error {
+    color: var(--accent-text);
+    margin: 12px 0 0;
+  }
+  .loaded {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .toolbar {
+    padding: 14px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .file-name {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .replace {
+    font-size: 13px;
+    border-radius: 6px;
+    padding: 3px 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .replace:focus-within {
+    outline: 2px solid var(--accent);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .count {
+    margin-left: 8px;
+    font-size: 14px;
+    color: var(--text-2);
+  }
+  .save {
+    margin-left: auto;
+  }
+  .status {
+    margin: 0;
+    padding: 16px 28px 0;
+    color: var(--muted);
+  }
+  .grid {
+    list-style: none;
+    margin: 0;
+    padding: 24px 28px 40px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 22px;
+    align-content: start;
+    background: var(--bg);
+  }
+  .thumb {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    animation: rise 320ms var(--ease) both;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  .page {
+    position: relative;
+    width: 100%;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--thumb-bg);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms var(--ease);
+  }
+  .page:hover {
+    transform: translateY(-2px);
+  }
+  .page[aria-pressed='true'] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), var(--shadow);
+  }
+  .sheet {
+    display: block;
+    aspect-ratio: 0.77;
+  }
+  .sheet :global(canvas) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .check {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1.5px solid #b8b8c0;
+    color: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 120ms ease, border-color 120ms ease, transform 160ms var(--ease);
+  }
+  .page[aria-pressed='true'] .check {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    transform: scale(1.06);
+  }
+  .num {
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>

@@ -1,0 +1,178 @@
+---
+import { useTranslations } from '../../i18n/utils';
+import { toolPath, type FamilyWithTools } from '../../lib/tools';
+import type { Locale } from '../../i18n/ui';
+
+interface Props {
+  lang: Locale;
+  families: FamilyWithTools[];
+  currentTool?: string;
+}
+const { lang, families, currentTool } = Astro.props;
+const t = useTranslations(lang);
+const base = import.meta.env.BASE_URL;
+---
+
+<div class="drawer" id="tool-drawer">
+  <nav class="inner" aria-label={t('nav.allTools')}>
+    <div class="head">
+      <span class="title">{t('nav.tools')}</span>
+      <button type="button" class="close" data-drawer-close aria-label={t('nav.closeDrawer')}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+      </button>
+    </div>
+    <label class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <span class="visually-hidden">{t('nav.search')}</span>
+      <input type="search" placeholder={t('nav.search')} data-drawer-search autocomplete="off" />
+    </label>
+    <div class="groups">
+      {
+        families.map((f) => (
+          <section class="group" data-family-group={f.id}>
+            <h2 class="group-name">{f.name[lang]}</h2>
+            <ul>
+              {f.tools.map((tool) => (
+                <li data-tool-name={`${tool.name.en} ${tool.name.ja} ${f.name.en} ${f.name.ja}`.toLowerCase()}>
+                  <a
+                    href={`${base}${toolPath(lang, tool)}`}
+                    aria-current={tool.id === currentTool ? 'page' : undefined}
+                    data-status={tool.status}
+                  >
+                    {tool.name[lang]}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+  </nav>
+</div>
+
+<style>
+  .drawer {
+    width: 240px;
+    flex-shrink: 0;
+    overflow: hidden;
+    background: var(--drawer);
+    border-right: 1px solid var(--border);
+    transition: width 300ms var(--ease), border-color 300ms ease;
+  }
+  :global([data-drawer='closed']) .drawer {
+    width: 0;
+    border-right-color: transparent;
+  }
+  .inner {
+    width: 240px;
+    height: 100%;
+    padding: 18px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    transition: transform 300ms var(--ease), opacity 200ms ease;
+  }
+  :global([data-drawer='closed']) .inner {
+    transform: translateX(-48px);
+    opacity: 0;
+    visibility: hidden;
+    transition: transform 300ms var(--ease), opacity 200ms ease, visibility 0s 300ms;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    padding: 0 4px 0 10px;
+  }
+  .title {
+    font-size: 16px;
+    font-weight: 650;
+  }
+  .close {
+    margin-left: auto;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .close:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+  .search {
+    height: 36px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--muted);
+  }
+  .search input {
+    border: none;
+    outline: none;
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    font-size: 13px;
+  }
+  .groups {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .group[hidden] {
+    display: none;
+  }
+  .group-name {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 6px 10px 4px;
+    transition: color 200ms ease;
+  }
+  .group[data-focused] .group-name {
+    color: var(--accent-text);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  a {
+    display: block;
+    text-decoration: none;
+    color: var(--text-2);
+    font-size: 14px;
+    border-radius: 8px;
+    padding: 7px 10px;
+    white-space: nowrap;
+    transition: background 150ms ease;
+  }
+  a:hover {
+    background: var(--hover);
+  }
+  a[aria-current='page'] {
+    background: var(--active);
+    color: var(--text);
+    font-weight: 600;
+  }
+  a[data-status='planned'] {
+    color: var(--muted);
+  }
+</style>

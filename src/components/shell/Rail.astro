@@ -1,0 +1,116 @@
+---
+import FamilyIcon from './FamilyIcon.astro';
+import SiteMark from './SiteMark.astro';
+import ThemeToggle from './ThemeToggle.astro';
+import LangSwitch from './LangSwitch.astro';
+import { useTranslations } from '../../i18n/utils';
+import type { Locale } from '../../i18n/ui';
+import type { FamilyWithTools } from '../../lib/tools';
+
+interface Props {
+  lang: Locale;
+  families: FamilyWithTools[];
+  current?: string;
+}
+const { lang, families, current } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<nav class="rail" aria-label={t('nav.families')}>
+  <SiteMark href={`${import.meta.env.BASE_URL}${lang}/`} />
+  <ul class="families">
+    {
+      families.map((f) => (
+        <li>
+          <button
+            type="button"
+            class="family"
+            data-family={f.id}
+            data-current={f.id === current ? '' : undefined}
+            aria-label={t('nav.openDrawer', { family: f.name[lang] })}
+            title={f.name[lang]}
+            aria-controls="tool-drawer"
+            aria-expanded="false"
+          >
+            <FamilyIcon icon={f.icon} />
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+  <div class="bottom">
+    <LangSwitch lang={lang} />
+    <ThemeToggle lang={lang} />
+  </div>
+</nav>
+
+<script>
+  import { initShell } from '../../lib/shell-client';
+  initShell();
+</script>
+
+<style>
+  .rail {
+    width: 72px;
+    flex-shrink: 0;
+    background: var(--rail);
+    border-right: 1px solid var(--border);
+    padding: 16px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    position: relative;
+    z-index: 2;
+  }
+  .families {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .family {
+    width: 48px;
+    height: 48px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    transition: background 160ms ease, color 160ms ease;
+  }
+  .family:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+  .family[data-current] {
+    color: var(--text);
+  }
+  .family[data-current]::before {
+    content: '';
+    position: absolute;
+    left: -12px;
+    top: 12px;
+    width: 3px;
+    height: 24px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+  .family[aria-expanded='true'] {
+    background: var(--active);
+    color: var(--text);
+  }
+  .bottom {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+  }
+</style>
