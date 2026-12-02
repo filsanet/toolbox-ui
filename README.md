@@ -90,7 +90,7 @@ Set these when building:
 | `PUBLIC_SITE_MARK`   | `tig`          | Text inside the square logo mark                |
 | `PUBLIC_SITE_LOGO`   | (none)         | Image under `public/` that replaces the mark    |
 | `PUBLIC_SITE_ACCENT` | `#C8102E`      | Brand accent colour                             |
-| `SITE_BASE`          | `/`            | Base path when hosted under a sub-directory     |
+| `BASE_PATH`          | `/`            | Base path when hosted under a sub-directory     |
 
 ## Layout
 

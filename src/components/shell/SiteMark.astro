@@ -1,10 +1,12 @@
 ---
 import { site } from '../../config/site';
 const href = Astro.props.href as string;
+// A relative logo path refers to public/, so it must sit under the base path.
+const logo = site.logo && !/^([a-z]+:|\/\/)/i.test(site.logo) ? `${import.meta.env.BASE_URL}${site.logo.replace(/^\//, '')}` : site.logo;
 ---
 
 <a class="mark" href={href} aria-label={site.name} title={site.name}>
-  {site.logo ? <img src={site.logo} alt="" width="38" height="38" /> : <span>{site.mark}</span>}
+  {logo ? <img src={logo} alt="" width="38" height="38" /> : <span>{site.mark}</span>}
 </a>
 
 <style>
