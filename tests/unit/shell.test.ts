@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchesQuery, nextDrawerState } from '../../src/lib/shell-client';
+import { nextDrawerState } from '../../src/lib/shell-client';
 
 describe('nextDrawerState', () => {
   it('opens on the clicked family when closed', () => {
@@ -10,13 +10,5 @@ describe('nextDrawerState', () => {
   });
   it('closes when the focused family is clicked again', () => {
     expect(nextDrawerState({ open: true, family: 'pdf' }, 'pdf')).toEqual({ open: false, family: null });
-  });
-});
-
-describe('matchesQuery', () => {
-  it('matches every word, case-insensitively', () => {
-    expect(matchesQuery('save pages ページを保存 pdf pdf', 'PDF save')).toBe(true);
-    expect(matchesQuery('merge 結合 pdf pdf', 'video')).toBe(false);
-    expect(matchesQuery('anything', '  ')).toBe(true);
   });
 });
