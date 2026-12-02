@@ -5,11 +5,9 @@ export const defaultLocale: Locale = 'en';
 export const ui = {
   en: {
     'nav.families': 'Tool families',
-    'nav.allTools': 'All tools',
     'nav.tools': 'Tools',
     'nav.openDrawer': '{family} tools',
     'nav.closeDrawer': 'Collapse tool drawer',
-    'nav.search': 'Search tools',
     'nav.home': 'Home',
     'theme.toLight': 'Switch to light theme',
     'theme.toDark': 'Switch to dark theme',
@@ -36,11 +34,9 @@ export const ui = {
   },
   ja: {
     'nav.families': 'ツールの種類',
-    'nav.allTools': 'すべてのツール',
     'nav.tools': 'ツール',
     'nav.openDrawer': '{family}のツール',
     'nav.closeDrawer': 'ツール一覧を閉じる',
-    'nav.search': 'ツールを検索',
     'nav.home': 'ホーム',
     'theme.toLight': 'ライトテーマに切り替え',
     'theme.toDark': 'ダークテーマに切り替え',

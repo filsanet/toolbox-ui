@@ -1,6 +1,6 @@
 /** Client behaviour for the app shell: tool drawer, theme toggle, language memory. */
 
-const STORE = { theme: 'tb-theme', drawer: 'tb-drawer', lang: 'tb-lang' } as const;
+const STORE = { theme: 'tb-theme', lang: 'tb-lang' } as const;
 
 function store(key: string, value: string) {
   try {
@@ -21,18 +21,13 @@ export function nextDrawerState(state: DrawerState, clicked: string): DrawerStat
   return { open: true, family: clicked };
 }
 
-/** Tools whose name or family matches every word in the query. */
-export function matchesQuery(haystack: string, query: string): boolean {
-  const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  return words.every((w) => haystack.includes(w));
-}
-
 export function initShell(doc: Document = document) {
   const root = doc.documentElement;
   const railButtons = [...doc.querySelectorAll<HTMLButtonElement>('button[data-family]')];
   const groups = [...doc.querySelectorAll<HTMLElement>('[data-family-group]')];
-  const current = railButtons.find((b) => b.hasAttribute('data-current'))?.dataset.family ?? null;
-  let state: DrawerState = { open: root.dataset.drawer !== 'closed', family: current };
+  // The drawer always starts hidden: only the rail and the main area show.
+  let state: DrawerState = { open: false, family: null };
+  let opener: HTMLButtonElement | null = null;
 
   const render = () => {
     root.dataset.drawer = state.open ? 'open' : 'closed';
@@ -41,36 +36,25 @@ export function initShell(doc: Document = document) {
     }
     for (const g of groups) g.toggleAttribute('data-focused', state.open && g.dataset.familyGroup === state.family);
   };
+  const close = (returnFocus = false) => {
+    state = { open: false, family: null };
+    render();
+    if (returnFocus) opener?.focus();
+  };
 
   for (const b of railButtons) {
     b.addEventListener('click', () => {
       state = nextDrawerState(state, b.dataset.family!);
-      store(STORE.drawer, state.open ? 'open' : 'closed');
+      opener = b;
       render();
-      if (state.open) {
-        groups.find((g) => g.dataset.familyGroup === state.family)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      }
     });
   }
 
-  doc.querySelector('[data-drawer-close]')?.addEventListener('click', () => {
-    state = { open: false, family: null };
-    store(STORE.drawer, 'closed');
-    render();
-  });
-
-  const search = doc.querySelector<HTMLInputElement>('[data-drawer-search]');
-  search?.addEventListener('input', () => {
-    for (const g of groups) {
-      const items = [...g.querySelectorAll<HTMLElement>('[data-tool-name]')];
-      let any = false;
-      for (const li of items) {
-        const hit = matchesQuery(li.dataset.toolName ?? '', search.value);
-        li.hidden = !hit;
-        any ||= hit;
-      }
-      g.hidden = !any;
-    }
+  doc.querySelector('[data-drawer-close]')?.addEventListener('click', () => close(true));
+  // Picking a tool hides the drawer again (the next page also starts with it hidden).
+  for (const a of doc.querySelectorAll('[data-drawer-tool]')) a.addEventListener('click', () => close());
+  doc.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.open) close(true);
   });
 
   const themeBtn = doc.querySelector<HTMLButtonElement>('[data-theme-toggle]');
