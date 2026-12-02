@@ -2,6 +2,9 @@
 import ToolHeader from './ToolHeader.astro';
 import ComingSoon from './tools/ComingSoon.astro';
 import SavePages from './tools/pdf/SavePages.astro';
+import Split from './tools/pdf/Split.astro';
+import Merge from './tools/pdf/Merge.astro';
+import Compress from './tools/pdf/Compress.astro';
 import type { Locale } from '../i18n/ui';
 import type { FamilyWithTools, ToolData } from '../lib/tools';
 
@@ -15,6 +18,9 @@ const { lang, family, tool } = Astro.props;
 // Map tool ids to their implementation. Tools not listed show "coming soon".
 const implementations = {
   'pdf-save-pages': SavePages,
+  'pdf-split': Split,
+  'pdf-merge': Merge,
+  'pdf-compress': Compress,
 } as const;
 const Impl = implementations[tool.id as keyof typeof implementations];
 ---

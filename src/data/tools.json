@@ -1,44 +1,197 @@
 [
-  { "id": "pdf-ocr", "family": "pdf", "slug": "ocr", "order": 1, "status": "planned",
-    "name": { "en": "OCR", "ja": "文字認識（OCR）" },
-    "description": { "en": "Extract text in English, Japanese and Traditional Chinese.", "ja": "英語・日本語・繁体字中国語のテキストを抽出します。" } },
-  { "id": "pdf-save-pages", "family": "pdf", "slug": "save-pages", "order": 2, "status": "ready",
-    "name": { "en": "Save pages", "ja": "ページを保存" },
-    "description": { "en": "Pick pages and save them as a new PDF.", "ja": "ページを選んで新しいPDFとして保存します。" } },
-  { "id": "pdf-split", "family": "pdf", "slug": "split", "order": 3, "status": "planned",
-    "name": { "en": "Split", "ja": "分割" },
-    "description": { "en": "Break one PDF into several files.", "ja": "1つのPDFを複数のファイルに分割します。" } },
-  { "id": "pdf-merge", "family": "pdf", "slug": "merge", "order": 4, "status": "planned",
-    "name": { "en": "Merge", "ja": "結合" },
-    "description": { "en": "Combine several PDFs into one.", "ja": "複数のPDFを1つにまとめます。" } },
-  { "id": "pdf-compress", "family": "pdf", "slug": "compress", "order": 5, "status": "planned",
-    "name": { "en": "Compress", "ja": "圧縮" },
-    "description": { "en": "Shrink a PDF's file size.", "ja": "PDFのファイルサイズを小さくします。" } },
-
-  { "id": "video-record", "family": "video", "slug": "record", "order": 1, "status": "planned",
-    "name": { "en": "Record", "ja": "録画" },
-    "description": { "en": "Record camera and screen, with a countdown.", "ja": "カメラと画面を録画します（カウントダウン付き）。" } },
-  { "id": "video-edit", "family": "video", "slug": "edit", "order": 2, "status": "planned",
-    "name": { "en": "Edit", "ja": "編集" },
-    "description": { "en": "Trim, join, add titles on a timeline.", "ja": "タイムラインでカット、結合、テロップ追加。" } },
-  { "id": "video-extract-audio", "family": "video", "slug": "extract-audio", "order": 3, "status": "planned",
-    "name": { "en": "Extract audio", "ja": "音声を抽出" },
-    "description": { "en": "Save a video's sound as MP3, WAV or AAC.", "ja": "動画の音声をMP3・WAV・AACで保存します。" } },
-  { "id": "video-convert", "family": "video", "slug": "convert", "order": 4, "status": "planned",
-    "name": { "en": "Convert", "ja": "変換" },
-    "description": { "en": "Convert between MKV, MP4 and WebM.", "ja": "MKV・MP4・WebMの間で変換します。" } },
-
-  { "id": "audio-record", "family": "audio", "slug": "record", "order": 1, "status": "planned",
-    "name": { "en": "Record", "ja": "録音" },
-    "description": { "en": "Record the microphone or system audio.", "ja": "マイクまたはシステム音声を録音します。" } },
-  { "id": "audio-edit", "family": "audio", "slug": "edit", "order": 2, "status": "planned",
-    "name": { "en": "Edit", "ja": "編集" },
-    "description": { "en": "Trim, remove silence, combine two tracks.", "ja": "トリム、無音の削除、2トラックの結合。" } },
-  { "id": "audio-convert", "family": "audio", "slug": "convert", "order": 3, "status": "planned",
-    "name": { "en": "Convert", "ja": "変換" },
-    "description": { "en": "Convert between MP3, FLAC, Opus, Vorbis, WAV and AAC.", "ja": "MP3・FLAC・Opus・Vorbis・WAV・AACを相互変換します。" } },
-
-  { "id": "text-wordcloud", "family": "text", "slug": "wordcloud", "order": 1, "status": "planned",
-    "name": { "en": "Word cloud", "ja": "ワードクラウド" },
-    "description": { "en": "English and Japanese, with stopwords.", "ja": "英語と日本語に対応、ストップワード付き。" } }
+  {
+    "id": "pdf-ocr",
+    "family": "pdf",
+    "slug": "ocr",
+    "order": 1,
+    "status": "planned",
+    "name": {
+      "en": "OCR",
+      "ja": "文字認識（OCR）"
+    },
+    "description": {
+      "en": "Extract text in English, Japanese and Traditional Chinese.",
+      "ja": "英語・日本語・繁体字中国語のテキストを抽出します。"
+    }
+  },
+  {
+    "id": "pdf-save-pages",
+    "family": "pdf",
+    "slug": "save-pages",
+    "order": 2,
+    "status": "ready",
+    "name": {
+      "en": "Save pages",
+      "ja": "ページを保存"
+    },
+    "description": {
+      "en": "Pick pages and save them as a new PDF.",
+      "ja": "ページを選んで新しいPDFとして保存します。"
+    }
+  },
+  {
+    "id": "pdf-split",
+    "family": "pdf",
+    "slug": "split",
+    "order": 3,
+    "status": "ready",
+    "name": {
+      "en": "Split",
+      "ja": "分割"
+    },
+    "description": {
+      "en": "Break one PDF into several files.",
+      "ja": "1つのPDFを複数のファイルに分割します。"
+    }
+  },
+  {
+    "id": "pdf-merge",
+    "family": "pdf",
+    "slug": "merge",
+    "order": 4,
+    "status": "ready",
+    "name": {
+      "en": "Merge",
+      "ja": "結合"
+    },
+    "description": {
+      "en": "Combine several PDFs into one.",
+      "ja": "複数のPDFを1つにまとめます。"
+    }
+  },
+  {
+    "id": "pdf-compress",
+    "family": "pdf",
+    "slug": "compress",
+    "order": 5,
+    "status": "ready",
+    "name": {
+      "en": "Compress",
+      "ja": "圧縮"
+    },
+    "description": {
+      "en": "Shrink a PDF's file size.",
+      "ja": "PDFのファイルサイズを小さくします。"
+    }
+  },
+  {
+    "id": "video-record",
+    "family": "video",
+    "slug": "record",
+    "order": 1,
+    "status": "planned",
+    "name": {
+      "en": "Record",
+      "ja": "録画"
+    },
+    "description": {
+      "en": "Record camera and screen, with a countdown.",
+      "ja": "カメラと画面を録画します（カウントダウン付き）。"
+    }
+  },
+  {
+    "id": "video-edit",
+    "family": "video",
+    "slug": "edit",
+    "order": 2,
+    "status": "planned",
+    "name": {
+      "en": "Edit",
+      "ja": "編集"
+    },
+    "description": {
+      "en": "Trim, join, add titles on a timeline.",
+      "ja": "タイムラインでカット、結合、テロップ追加。"
+    }
+  },
+  {
+    "id": "video-extract-audio",
+    "family": "video",
+    "slug": "extract-audio",
+    "order": 3,
+    "status": "planned",
+    "name": {
+      "en": "Extract audio",
+      "ja": "音声を抽出"
+    },
+    "description": {
+      "en": "Save a video's sound as MP3, WAV or AAC.",
+      "ja": "動画の音声をMP3・WAV・AACで保存します。"
+    }
+  },
+  {
+    "id": "video-convert",
+    "family": "video",
+    "slug": "convert",
+    "order": 4,
+    "status": "planned",
+    "name": {
+      "en": "Convert",
+      "ja": "変換"
+    },
+    "description": {
+      "en": "Convert between MKV, MP4 and WebM.",
+      "ja": "MKV・MP4・WebMの間で変換します。"
+    }
+  },
+  {
+    "id": "audio-record",
+    "family": "audio",
+    "slug": "record",
+    "order": 1,
+    "status": "planned",
+    "name": {
+      "en": "Record",
+      "ja": "録音"
+    },
+    "description": {
+      "en": "Record the microphone or system audio.",
+      "ja": "マイクまたはシステム音声を録音します。"
+    }
+  },
+  {
+    "id": "audio-edit",
+    "family": "audio",
+    "slug": "edit",
+    "order": 2,
+    "status": "planned",
+    "name": {
+      "en": "Edit",
+      "ja": "編集"
+    },
+    "description": {
+      "en": "Trim, remove silence, combine two tracks.",
+      "ja": "トリム、無音の削除、2トラックの結合。"
+    }
+  },
+  {
+    "id": "audio-convert",
+    "family": "audio",
+    "slug": "convert",
+    "order": 3,
+    "status": "planned",
+    "name": {
+      "en": "Convert",
+      "ja": "変換"
+    },
+    "description": {
+      "en": "Convert between MP3, FLAC, Opus, Vorbis, WAV and AAC.",
+      "ja": "MP3・FLAC・Opus・Vorbis・WAV・AACを相互変換します。"
+    }
+  },
+  {
+    "id": "text-wordcloud",
+    "family": "text",
+    "slug": "wordcloud",
+    "order": 1,
+    "status": "planned",
+    "name": {
+      "en": "Word cloud",
+      "ja": "ワードクラウド"
+    },
+    "description": {
+      "en": "English and Japanese, with stopwords.",
+      "ja": "英語と日本語に対応、ストップワード付き。"
+    }
+  }
 ]

@@ -1,0 +1,79 @@
+---
+import FileDrop from '../../ui/FileDrop.astro';
+import PdfFileBar from './PdfFileBar.astro';
+import PageThumbTemplate from './PageThumbTemplate.astro';
+import { useTranslations } from '../../../i18n/utils';
+import type { Locale } from '../../../i18n/ui';
+import '../../../styles/pdf-tool.css';
+
+const lang = Astro.props.lang as Locale;
+const t = useTranslations(lang);
+const strings = {
+  pages: t('pdf.pages', { n: '{n}' }),
+  startHere: t('split.startHere', { n: '{n}' }),
+  fileLabel: t('split.fileLabel', { n: '{n}' }),
+  summary: t('split.summary', { n: '{n}' }),
+  error: t('drop.error'),
+  working: t('split.working'),
+  action: t('split.action'),
+};
+---
+
+<div class="pdf-tool" data-split data-strings={JSON.stringify(strings)}>
+  <div class="empty" data-empty>
+    <FileDrop lang={lang} accept="application/pdf,.pdf" title={t('drop.title')} />
+    <p class="error" role="alert" data-error hidden></p>
+  </div>
+
+  <div class="loaded" data-loaded hidden>
+    <div class="toolbar">
+      <PdfFileBar lang={lang} />
+      <div class="actions">
+        <form class="every" data-every>
+          {t('split.every') && <span>{t('split.every')}</span>}
+          <input type="number" min="1" value="1" inputmode="numeric" aria-label={`${t('split.every')} ${t('split.everyUnit')}`} data-every-n />
+          <span>{t('split.everyUnit')}</span>
+          <button type="submit" class="btn">{t('split.apply')}</button>
+        </form>
+        <button type="button" class="btn" data-reset>{t('split.reset')}</button>
+        <span class="count" aria-live="polite" data-count></span>
+        <button type="button" class="btn btn-primary save" data-save disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"></path></svg>
+          <span data-save-label>{t('split.action')}</span>
+        </button>
+      </div>
+      <p class="hint">{t('split.hint')}</p>
+    </div>
+    <ol class="grid split-grid" data-grid></ol>
+  </div>
+
+  <PageThumbTemplate marker="scissors" />
+</div>
+
+<script>
+  import { mountSplit } from '../../../tools/pdf/split-client';
+  for (const el of document.querySelectorAll<HTMLElement>('[data-split]')) mountSplit(el);
+</script>
+
+<style>
+  .every {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--text-2);
+  }
+  .every input {
+    width: 64px;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    background: var(--surface);
+  }
+  .hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+</style>
