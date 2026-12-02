@@ -1,0 +1,1 @@
+import{n as e}from"./utils.BeyC2gWI.js";var t=null;try{t=localStorage.getItem(`tb-lang`)}catch{}var n=e(navigator.languages??[navigator.language],t);location.replace(`/toolbox-ui/pr-preview/pr-10/${n}/`);
