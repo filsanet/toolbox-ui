@@ -15,11 +15,11 @@ const strings = {
   summary: t('split.summary', { n: '{n}' }),
   error: t('drop.error'),
   working: t('split.working'),
-  action: t('split.action'),
+  action: t('split.action', { n: '{n}' }),
 };
 ---
 
-<div class="pdf-tool" data-split data-strings={JSON.stringify(strings)}>
+<div class="pdf-tool" data-file-target data-split data-strings={JSON.stringify(strings)}>
   <div class="empty" data-empty>
     <FileDrop lang={lang} accept="application/pdf,.pdf" title={t('drop.title')} />
     <p class="error" role="alert" data-error hidden></p>
@@ -39,7 +39,7 @@ const strings = {
         <span class="count" aria-live="polite" data-count></span>
         <button type="button" class="btn btn-primary save" data-save disabled>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"></path></svg>
-          <span data-save-label>{t('split.action')}</span>
+          <span data-save-label>{t('split.action', { n: 2 })}</span>
         </button>
       </div>
       <p class="hint">{t('split.hint')}</p>

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import type { Download } from '@playwright/test';
+import { expect, type Download, type Page } from '@playwright/test';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 
 /** A PDF whose page widths encode their 1-based number (page n is base+n points wide). */
@@ -43,4 +43,13 @@ export function readStoredZip(zip: Buffer): { name: string; data: Buffer }[] {
     pos += 46 + nameLen;
   }
   return out;
+}
+
+/** Run a tool action, then download its results from the "saved to Results" toast. */
+export async function downloadFromToast(page: Page, action: () => Promise<unknown>, label = 'Download'): Promise<Download> {
+  await action();
+  const toast = page.locator('[data-toast]');
+  await expect(toast).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent('download'), toast.getByRole('button', { name: label }).click()]);
+  return download;
 }

@@ -1,7 +1,8 @@
 import { extractPages, outputFilename } from './save-pages';
 import { buildPageCells, renderPageThumbnails } from './page-grid';
 import { mountSingleFile } from './single-file';
-import { downloadBytes, fill, must, readStrings } from './ui';
+import { saveResults } from '../../lib/files/library';
+import { fill, must, readStrings } from './ui';
 
 export function mountSavePages(root: HTMLElement) {
   const s = readStrings<'pages' | 'page' | 'selected' | 'error' | 'loading' | 'saving' | 'action'>(root);
@@ -56,7 +57,8 @@ export function mountSavePages(root: HTMLElement) {
     saveLabel.textContent = s.saving;
     try {
       const indices = [...selected];
-      downloadBytes(await extractPages(bytes, indices), outputFilename(fileName, indices));
+      const out = await extractPages(bytes, indices);
+      await saveResults({ tool: 'pdf-save-pages', source: fileName }, [{ name: outputFilename(fileName, indices), bytes: out }]);
     } finally {
       saveLabel.textContent = s.action;
       update();

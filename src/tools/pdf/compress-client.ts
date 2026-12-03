@@ -1,5 +1,6 @@
 import { RASTER_SETTINGS, compressedFilename, optimizePdf, pdfFromImages, savingsPercent, type CompressLevel, type RasterPage } from './compress';
 import { mountSingleFile, type LoadedPdf } from './single-file';
+import { saveResults } from '../../lib/files/library';
 import { downloadBytes, fill, formatBytes, must, pdfStem, readStrings } from './ui';
 
 export function mountCompress(root: HTMLElement) {
@@ -61,6 +62,7 @@ export function mountCompress(root: HTMLElement) {
       must(root, '[data-saved]').textContent = pct > 0 ? fill(s.saved, { pct }) : '';
       must<HTMLElement>(root, '[data-grew]').hidden = pct > 0;
       result.hidden = false;
+      await saveResults({ tool: 'pdf-compress', source: job.file.name }, [{ name: compressedFilename(pdfStem(job.file.name)), bytes }]);
     } finally {
       progress.textContent = '';
       runBtn.disabled = false;

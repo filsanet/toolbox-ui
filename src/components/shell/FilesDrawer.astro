@@ -1,0 +1,521 @@
+---
+import { useTranslations } from '../../i18n/utils';
+import { toolPath, type FamilyWithTools } from '../../lib/tools';
+import type { Locale } from '../../i18n/ui';
+
+interface Props {
+  lang: Locale;
+  families: FamilyWithTools[];
+}
+const { lang, families } = Astro.props;
+const t = useTranslations(lang);
+const base = import.meta.env.BASE_URL;
+
+// Tools that can open files, for the "Open in" menu.
+const tools = families.flatMap((f) =>
+  f.tools
+    .filter((tool) => tool.status === 'ready' && tool.accept)
+    .map((tool) => ({
+      id: tool.id,
+      label: `${f.name[lang]} ${tool.name[lang]}`,
+      accept: tool.accept,
+      multiple: !!tool.multiple,
+      href: `${base}${toolPath(lang, tool)}`,
+    })),
+);
+// Message templates the client fills in (placeholders kept).
+const keep = (key: Parameters<typeof t>[0], ...names: string[]) => t(key, Object.fromEntries(names.map((n) => [n, `{${n}}`])));
+const strings = {
+  usableIn: keep('files.usableIn', 'tool'),
+  openInTool: keep('files.openInTool', 'tool'),
+  addToTool: keep('files.addToTool', 'n', 'tool'),
+  pick: t('files.pick'),
+  resultBadge: t('files.resultBadge'),
+  download: keep('files.download', 'name'),
+  more: keep('files.more', 'name'),
+  select: keep('files.select', 'name'),
+  openIn: t('files.openIn'),
+  moveToMine: t('files.moveToMine'),
+  rename: t('files.rename'),
+  renameLabel: keep('files.renameLabel', 'name'),
+  delete: t('files.delete'),
+  saved: keep('files.saved', 'n'),
+  storage: keep('files.storage', 'used'),
+  ageNow: t('files.ageNow'),
+  ageMinute: keep('files.ageMinute', 'n'),
+  ageHour: keep('files.ageHour', 'n'),
+  ageDay: keep('files.ageDay', 'n'),
+  runTitle: keep('files.runTitle', 'tool', 'source'),
+  pages: keep('pdf.pages', 'n'),
+};
+---
+
+<aside class="files" id="files-drawer" aria-label={t('files.title')} data-files-drawer data-strings={JSON.stringify(strings)} data-tools={JSON.stringify(tools)}>
+  <div class="inner" data-files-drop>
+    <div class="head">
+      <h2>{t('files.title')}</h2>
+      <button type="button" class="icon-btn" data-files-close aria-label={t('files.close')}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      </button>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="files-tab-mine" aria-controls="files-panel-mine" aria-selected="true" data-files-tab="mine">
+        {t('files.mine')} <span class="tab-count" data-count-mine></span>
+      </button>
+      <button type="button" role="tab" id="files-tab-results" aria-controls="files-panel-results" aria-selected="false" data-files-tab="results">
+        {t('files.results')} <span class="tab-count" data-count-results></span>
+      </button>
+    </div>
+
+    <div class="panel" role="tabpanel" id="files-panel-mine" aria-labelledby="files-tab-mine" data-files-panel="mine">
+      <label class="add">
+        <input type="file" multiple class="visually-hidden" data-files-add />
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"></path><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg>
+        <span><strong>{t('files.add')}</strong> {t('files.addHint')}</span>
+      </label>
+      <div class="scroll">
+        <section data-usable-section hidden>
+          <h3 data-usable-title></h3>
+          <ul class="list" data-usable-list></ul>
+        </section>
+        <section data-other-section>
+          <h3 data-other-title>{t('files.other')}</h3>
+          <ul class="list" data-other-list></ul>
+        </section>
+        <p class="empty" data-empty-mine hidden>{t('files.emptyMine')}</p>
+      </div>
+      <div class="foot" data-use-foot hidden>
+        <button type="button" class="btn btn-primary use" data-use disabled></button>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="files-panel-results" aria-labelledby="files-tab-results" data-files-panel="results" hidden>
+      <div class="scroll">
+        <div data-runs></div>
+        <p class="empty" data-empty-results hidden>{t('files.emptyResults')}</p>
+      </div>
+      <div class="foot">
+        <button type="button" class="btn" data-download-all disabled>{t('files.downloadAll')}</button>
+      </div>
+    </div>
+
+    <div class="storage">
+      <span data-storage></span>
+      <button type="button" class="link" data-clear>{t('files.clear')}</button>
+      <span class="confirm" data-clear-confirm hidden>
+        {t('files.clearConfirm')}
+        <button type="button" class="link danger" data-clear-yes>{t('files.clearYes')}</button>
+        <button type="button" class="link" data-clear-no>{t('files.cancel')}</button>
+      </span>
+    </div>
+
+    <div class="menu" role="menu" data-menu hidden></div>
+  </div>
+
+  <template data-row-template>
+    <li class="row">
+      <input type="checkbox" class="pick" data-pick />
+      <span class="type" aria-hidden="true"></span>
+      <span class="info">
+        <span class="name" data-name></span>
+        <span class="meta" data-meta></span>
+      </span>
+      <span class="badge" data-badge hidden></span>
+      <button type="button" class="icon-btn" data-download>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"></path></svg>
+      </button>
+      <button type="button" class="icon-btn" data-more aria-haspopup="menu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg>
+      </button>
+    </li>
+  </template>
+</aside>
+
+<div class="toast" role="status" aria-live="polite" data-toast hidden>
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+  <span data-toast-text></span>
+  <button type="button" class="toast-btn" data-toast-download>{t('files.toastDownload')}</button>
+  <button type="button" class="toast-btn" data-toast-show>{t('files.toastShow')}</button>
+</div>
+
+<script>
+  import { initFilesDrawer } from '../../lib/files/drawer-client';
+  initFilesDrawer();
+</script>
+
+<style>
+  .files {
+    width: 340px;
+    flex-shrink: 0;
+    overflow: hidden;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    transition: width 300ms var(--ease), border-color 300ms ease;
+  }
+  :global([data-library='closed']) .files {
+    width: 0;
+    border-left-color: transparent;
+  }
+  .inner {
+    width: 340px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    transition: transform 300ms var(--ease), opacity 200ms ease;
+  }
+  :global([data-library='closed']) .inner {
+    transform: translateX(48px);
+    opacity: 0;
+    visibility: hidden;
+    transition: transform 300ms var(--ease), opacity 200ms ease, visibility 0s 300ms;
+  }
+  .inner[data-over] {
+    background: var(--accent-soft);
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    padding: 16px 12px 0 18px;
+  }
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
+  }
+  .head .icon-btn {
+    margin-left: auto;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .icon-btn:hover,
+  .icon-btn[aria-expanded='true'] {
+    background: var(--hover);
+    color: var(--text);
+  }
+  .tabs {
+    margin: 12px 18px 0;
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--surface-2);
+  }
+  .tabs button {
+    flex: 1;
+    height: 32px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tabs button[aria-selected='true'] {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+  }
+  .tab-count {
+    font-weight: 500;
+  }
+  .panel {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .add {
+    margin: 14px 18px 6px;
+    padding: 12px 14px;
+    border: 1.5px dashed var(--border-strong);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 150ms ease, background 150ms ease;
+  }
+  .add:hover {
+    border-color: var(--accent);
+  }
+  .add:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .add strong {
+    color: var(--text);
+  }
+  .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 10px 12px;
+  }
+  h3,
+  .scroll :global(.run-title) {
+    margin: 12px 8px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .scroll :global(.run-title) {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+    color: var(--text);
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .scroll :global(.run-age) {
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .list,
+  .scroll :global(.list) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .scroll :global(.row) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 6px 7px 8px;
+    border-radius: 10px;
+    transition: background 150ms ease;
+  }
+  .scroll :global(.row:hover) {
+    background: var(--hover);
+  }
+  .scroll :global(.row[data-picked]) {
+    background: var(--accent-soft);
+  }
+  .scroll :global(.row[data-fresh]) {
+    animation: pdf-flash 1.6s ease;
+  }
+  .scroll :global(.row[data-dim]) :global(.info) {
+    opacity: 0.6;
+  }
+  .scroll :global(.pick) {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .scroll :global(.pick[hidden]) {
+    display: none;
+  }
+  .scroll :global(.type) {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .scroll :global(.row[data-dim] .type) {
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+  .scroll :global(.info) {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .scroll :global(.name) {
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .scroll :global(.rename) {
+    font-size: 14px;
+    padding: 2px 6px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    background: var(--surface);
+    min-width: 0;
+  }
+  .scroll :global(.meta) {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .scroll :global(.badge) {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent-text);
+    background: var(--accent-soft);
+    border-radius: 6px;
+    padding: 2px 6px;
+  }
+  .scroll :global(.badge[hidden]) {
+    display: none;
+  }
+  .empty {
+    margin: 16px 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .foot {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+  .foot .btn {
+    justify-content: center;
+    height: 40px;
+  }
+  .storage {
+    padding: 10px 18px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    border-top: 1px solid var(--border);
+  }
+  .link {
+    border: none;
+    background: none;
+    padding: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent-text);
+    cursor: pointer;
+  }
+  .storage [data-clear] {
+    margin-left: auto;
+  }
+  .confirm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
+    color: var(--text);
+  }
+  .danger {
+    color: var(--accent-text);
+  }
+  .menu {
+    position: absolute;
+    z-index: 5;
+    min-width: 220px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+    display: flex;
+    flex-direction: column;
+  }
+  .menu[hidden] {
+    display: none;
+  }
+  .menu :global(.menu-label) {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 10px 4px;
+  }
+  .menu :global(button) {
+    text-align: left;
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .menu :global(button:hover),
+  .menu :global(button:focus-visible) {
+    background: var(--hover);
+  }
+  .menu :global(.menu-sep) {
+    height: 1px;
+    background: var(--border);
+    margin: 6px 4px;
+  }
+  .menu :global(.menu-danger) {
+    color: var(--accent-text);
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 10px 10px 16px;
+    border-radius: 12px;
+    background: #1b1b1f;
+    color: #ffffff;
+    font-size: 14px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+    animation: toast-in 260ms var(--ease) both;
+  }
+  .toast svg {
+    color: #7bd88f;
+  }
+  .toast-btn {
+    border: none;
+    border-radius: 8px;
+    background: rgb(255 255 255 / 0.1);
+    color: #ffb3ba;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+  .toast-btn:hover {
+    background: rgb(255 255 255 / 0.18);
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, 12px);
+    }
+  }
+  @keyframes -global-pdf-flash {
+    from {
+      background: var(--accent-soft);
+    }
+  }
+</style>

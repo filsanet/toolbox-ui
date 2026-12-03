@@ -20,7 +20,7 @@ const strings = {
 };
 ---
 
-<div class="pdf-tool" data-save-pages data-strings={JSON.stringify(strings)}>
+<div class="pdf-tool" data-file-target data-save-pages data-strings={JSON.stringify(strings)}>
   <div class="empty" data-empty>
     <FileDrop lang={lang} accept="application/pdf,.pdf" title={t('drop.title')} />
     <p class="error" role="alert" data-error hidden></p>

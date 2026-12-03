@@ -1,23 +1,26 @@
 import { expect, test } from '@playwright/test';
-import { downloadedBytes, pageWidths, pdfFile, readStoredZip } from './helpers';
+import { downloadFromToast, downloadedBytes, pageWidths, pdfFile, readStoredZip } from './helpers';
 
 test.describe('PDF Split', () => {
-  test('click pages to split, download a zip of the parts', async ({ page }) => {
+  test('click pages to split, then download the parts from the toast', async ({ page }) => {
     await page.goto('/en/pdf/split/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('PDF Split');
     await page.locator('[data-file-input]').setInputFiles(await pdfFile('report.pdf', 6));
     await expect(page.locator('[data-grid] canvas')).toHaveCount(6);
 
-    const save = page.getByRole('button', { name: 'Download files (.zip)' });
+    const save = page.locator('[data-save]');
+    await expect(save).toHaveText('Split into 1 file');
     await expect(page.getByText('1 file', { exact: true })).toBeVisible();
     await expect(save).toBeDisabled();
 
     await page.getByRole('button', { name: 'Start a new file at page 3' }).click();
     await page.getByRole('button', { name: 'Start a new file at page 6' }).click();
-    await expect(page.getByText('3 files')).toBeVisible();
+    await expect(page.getByText('3 files', { exact: true })).toBeVisible();
     await expect(page.locator('[data-grid] .num').nth(2)).toHaveText('File 2 · 3');
+    await expect(save).toHaveText('Split into 3 files');
 
-    const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
+    const download = await downloadFromToast(page, () => save.click());
+    await expect(page.locator('[data-toast-text]')).toHaveText('3 files saved to Results');
     expect(download.suggestedFilename()).toBe('report_split.zip');
     const entries = readStoredZip(await downloadedBytes(download));
     expect(entries.map((e) => e.name)).toEqual([
@@ -33,7 +36,7 @@ test.describe('PDF Split', () => {
     await page.locator('[data-file-input]').setInputFiles(await pdfFile('a.pdf', 5));
     await page.getByRole('spinbutton').fill('2');
     await page.getByRole('button', { name: 'Apply' }).click();
-    await expect(page.getByText('3 files')).toBeVisible();
+    await expect(page.getByText('3 files', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Reset' }).click();
     await expect(page.getByText('1 file', { exact: true })).toBeVisible();
   });
@@ -59,10 +62,7 @@ test.describe('PDF Merge', () => {
     await page.getByRole('button', { name: 'Remove second.pdf' }).click();
     await expect(page.locator('[data-files] .name')).toHaveText(['third.pdf', 'first.pdf']);
 
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('button', { name: 'Merge and download' }).click(),
-    ]);
+    const download = await downloadFromToast(page, () => page.getByRole('button', { name: 'Merge PDFs' }).click());
     expect(download.suggestedFilename()).toBe('third_merged.pdf');
     expect(await pageWidths(await downloadedBytes(download))).toEqual([501, 502, 101, 102]);
   });
@@ -75,7 +75,7 @@ test.describe('PDF Merge', () => {
     ]);
     await expect(page.getByRole('alert')).toHaveText('broken.pdf could not be opened as a PDF and was skipped.');
     await expect(page.getByText('Add at least two PDFs to merge.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Merge and download' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Merge PDFs' })).toBeDisabled();
   });
 });
 
@@ -88,8 +88,9 @@ test.describe('PDF Compress', () => {
     await page.getByRole('button', { name: 'Compress', exact: true }).click();
     await expect(page.locator('[data-result]')).toBeVisible();
 
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download' }).click()]);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('.pdf-tool [data-download]').click()]);
     expect(download.suggestedFilename()).toBe('scan_compressed.pdf');
+    await expect(page.locator('[data-toast-text]')).toHaveText('1 file saved to Results');
     expect(await pageWidths(await downloadedBytes(download))).toEqual([301, 302, 303]);
   });
 
@@ -100,7 +101,7 @@ test.describe('PDF Compress', () => {
     await expect(page.getByText('圧縮後のテキストは選択・検索できなくなります。')).toBeHidden();
     await page.getByRole('button', { name: '圧縮', exact: true }).click();
     await expect(page.locator('[data-result]')).toBeVisible();
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'ダウンロード' }).click()]);
+    const download = await downloadFromToast(page, async () => {}, 'ダウンロード');
     expect(await pageWidths(await downloadedBytes(download))).toEqual([301, 302]);
   });
 });

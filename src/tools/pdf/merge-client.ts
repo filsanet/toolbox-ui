@@ -1,5 +1,6 @@
 import { mergePdfs, moveItem } from './merge';
-import { downloadBytes, fill, formatBytes, must, pdfStem, readStrings } from './ui';
+import { saveResults } from '../../lib/files/library';
+import { fill, formatBytes, must, pdfStem, readStrings } from './ui';
 
 interface Item {
   id: number;
@@ -102,7 +103,8 @@ export function mountMerge(root: HTMLElement) {
   root.addEventListener('filechosen', (e) => add((e as CustomEvent<File[]>).detail));
   must<HTMLInputElement>(root, '[data-add]').addEventListener('change', (e) => {
     const input = e.currentTarget as HTMLInputElement;
-    add([...(input.files ?? [])]);
+    const files = [...(input.files ?? [])];
+    if (files.length) root.dispatchEvent(new CustomEvent<File[]>('filechosen', { detail: files, bubbles: true }));
     input.value = '';
   });
 
@@ -112,7 +114,8 @@ export function mountMerge(root: HTMLElement) {
     saveLabel.textContent = s.working;
     try {
       const merged = await mergePdfs(items.map((it) => it.bytes));
-      downloadBytes(merged, `${pdfStem(items[0].file.name)}_merged.pdf`);
+      const source = items.length > 1 ? `${items[0].file.name} +${items.length - 1}` : items[0].file.name;
+      await saveResults({ tool: 'pdf-merge', source }, [{ name: `${pdfStem(items[0].file.name)}_merged.pdf`, bytes: merged }]);
     } finally {
       saveLabel.textContent = s.action;
       render();

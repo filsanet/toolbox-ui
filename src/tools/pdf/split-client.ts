@@ -1,8 +1,8 @@
-import { createZip } from '../../lib/zip';
+import { saveResults } from '../../lib/files/library';
 import { buildPageCells, renderPageThumbnails, type PageCell } from './page-grid';
 import { mountSingleFile } from './single-file';
 import { rangesFromStarts, splitFilename, splitPdf, startsEvery } from './split';
-import { downloadBytes, fill, must, pdfStem, readStrings } from './ui';
+import { fill, must, pdfStem, readStrings } from './ui';
 
 export function mountSplit(root: HTMLElement) {
   const s = readStrings<'pages' | 'startHere' | 'fileLabel' | 'summary' | 'error' | 'working' | 'action'>(root);
@@ -15,6 +15,7 @@ export function mountSplit(root: HTMLElement) {
 
   let bytes: Uint8Array | null = null;
   let stem = 'document';
+  let fileName = '';
   let total = 0;
   let cells: PageCell[] = [];
   const starts = new Set<number>();
@@ -22,6 +23,7 @@ export function mountSplit(root: HTMLElement) {
   const update = () => {
     const ranges = rangesFromStarts(total, starts);
     countEl.textContent = fill(s.summary, { n: ranges.length });
+    saveLabel.textContent = fill(s.action, { n: ranges.length });
     saveBtn.disabled = ranges.length < 2;
     ranges.forEach((range, k) => {
       for (let i = range.start; i <= range.end; i++) {
@@ -37,6 +39,7 @@ export function mountSplit(root: HTMLElement) {
   mountSingleFile(root, s, async ({ file, bytes: data, opened, stale }) => {
     bytes = data;
     stem = pdfStem(file.name);
+    fileName = file.name;
     total = opened.doc.numPages;
     starts.clear();
     everyInput.max = String(Math.max(1, total - 1));
@@ -69,10 +72,11 @@ export function mountSplit(root: HTMLElement) {
     saveLabel.textContent = s.working;
     try {
       const parts = await splitPdf(bytes, ranges);
-      const zip = createZip(parts.map((data, k) => ({ name: splitFilename(stem, k + 1, ranges[k]), data })));
-      downloadBytes(zip, `${stem}_split.zip`, 'application/zip');
+      await saveResults(
+        { tool: 'pdf-split', source: fileName },
+        parts.map((bytes, k) => ({ name: splitFilename(stem, k + 1, ranges[k]), bytes })),
+      );
     } finally {
-      saveLabel.textContent = s.action;
       update();
     }
   });

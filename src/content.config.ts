@@ -20,6 +20,10 @@ const tools = defineCollection({
     slug: z.string(),
     order: z.number(),
     status: z.enum(['ready', 'planned']),
+    /** File types the tool takes, in <input accept> syntax. */
+    accept: z.string().optional(),
+    /** Whether the tool takes several input files at once. */
+    multiple: z.boolean().optional(),
     name: localized,
     description: localized,
   }),

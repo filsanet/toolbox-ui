@@ -27,7 +27,9 @@
     "description": {
       "en": "Pick pages and save them as a new PDF.",
       "ja": "ページを選んで新しいPDFとして保存します。"
-    }
+    },
+    "accept": "application/pdf,.pdf",
+    "multiple": false
   },
   {
     "id": "pdf-split",
@@ -42,7 +44,9 @@
     "description": {
       "en": "Break one PDF into several files.",
       "ja": "1つのPDFを複数のファイルに分割します。"
-    }
+    },
+    "accept": "application/pdf,.pdf",
+    "multiple": false
   },
   {
     "id": "pdf-merge",
@@ -57,7 +61,9 @@
     "description": {
       "en": "Combine several PDFs into one.",
       "ja": "複数のPDFを1つにまとめます。"
-    }
+    },
+    "accept": "application/pdf,.pdf",
+    "multiple": true
   },
   {
     "id": "pdf-compress",
@@ -72,7 +78,9 @@
     "description": {
       "en": "Shrink a PDF's file size.",
       "ja": "PDFのファイルサイズを小さくします。"
-    }
+    },
+    "accept": "application/pdf,.pdf",
+    "multiple": false
   },
   {
     "id": "video-record",

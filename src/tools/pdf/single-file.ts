@@ -55,8 +55,9 @@ export function mountSingleFile(
 
   root.addEventListener('filechosen', (e) => load((e as CustomEvent<File[]>).detail[0]));
   must<HTMLInputElement>(root, '[data-replace]').addEventListener('change', (e) => {
+    // Re-dispatch so the Files drawer keeps the new file too.
     const input = e.currentTarget as HTMLInputElement;
-    if (input.files?.[0]) load(input.files[0]);
+    if (input.files?.[0]) root.dispatchEvent(new CustomEvent<File[]>('filechosen', { detail: [input.files[0]], bubbles: true }));
     input.value = '';
   });
 }

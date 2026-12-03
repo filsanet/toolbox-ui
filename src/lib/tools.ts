@@ -16,6 +16,8 @@ export interface ToolData {
   slug: string;
   order: number;
   status: 'ready' | 'planned';
+  accept?: string;
+  multiple?: boolean;
   name: Localized;
   description: Localized;
 }

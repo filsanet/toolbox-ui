@@ -19,7 +19,7 @@ const strings = {
 };
 ---
 
-<div class="pdf-tool merge" data-merge data-strings={JSON.stringify(strings)}>
+<div class="pdf-tool merge" data-file-target data-merge data-strings={JSON.stringify(strings)}>
   <div class="empty" data-empty>
     <FileDrop lang={lang} accept="application/pdf,.pdf" title={t('merge.drop')} multiple />
   </div>

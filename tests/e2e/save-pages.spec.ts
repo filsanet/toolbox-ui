@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
-import { downloadedBytes, makePdf } from './helpers';
+import { downloadFromToast, downloadedBytes, makePdf } from './helpers';
 
 test('select pages from thumbnails and save them as a new PDF', async ({ page }) => {
   await page.goto('/en/pdf/save-pages/');
@@ -24,7 +24,7 @@ test('select pages from thumbnails and save them as a new PDF', async ({ page })
   await expect(page.getByRole('button', { name: 'Page 2' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('2 of 4 selected')).toBeVisible();
 
-  const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
+  const download = await downloadFromToast(page, () => save.click());
   expect(download.suggestedFilename()).toBe('quarterly_pages_2_4.pdf');
   const out = await PDFDocument.load(await downloadedBytes(download));
   expect(out.getPages().map((p) => p.getWidth())).toEqual([302, 304]);
