@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import Rail from '../components/shell/Rail.astro';
 import ToolDrawer from '../components/shell/ToolDrawer.astro';
+import FilesDrawer from '../components/shell/FilesDrawer.astro';
 import { site } from '../config/site';
 import { loadCatalog } from '../lib/catalog';
 import type { Locale } from '../i18n/ui';
@@ -21,7 +22,7 @@ const fullTitle = title === site.name ? site.name : `${title} · ${site.name}`;
 ---
 
 <!doctype html>
-<html lang={lang} class="preload" style={`--accent: ${site.accent}`} data-drawer="closed">
+<html lang={lang} class="preload" style={`--accent: ${site.accent}`} data-drawer="closed" data-library="closed">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,6 +40,8 @@ const fullTitle = title === site.name ? site.name : `${title} · ${site.name}`;
           theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         }
         d.dataset.theme = theme;
+        // Reopen the Files drawer if it was open on the last page.
+        if (get('tb-files-open') === '1') d.dataset.library = 'open';
         requestAnimationFrame(function () {
           requestAnimationFrame(function () { d.classList.remove('preload'); });
         });
@@ -52,6 +55,7 @@ const fullTitle = title === site.name ? site.name : `${title} · ${site.name}`;
       <main class="main" id="main">
         <slot />
       </main>
+      <FilesDrawer lang={lang} families={catalog} />
     </div>
   </body>
 </html>

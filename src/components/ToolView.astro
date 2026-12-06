@@ -2,6 +2,9 @@
 import ToolHeader from './ToolHeader.astro';
 import ComingSoon from './tools/ComingSoon.astro';
 import SavePages from './tools/pdf/SavePages.astro';
+import Split from './tools/pdf/Split.astro';
+import Merge from './tools/pdf/Merge.astro';
+import Compress from './tools/pdf/Compress.astro';
 import type { Locale } from '../i18n/ui';
 import type { FamilyWithTools, ToolData } from '../lib/tools';
 
@@ -15,9 +18,27 @@ const { lang, family, tool } = Astro.props;
 // Map tool ids to their implementation. Tools not listed show "coming soon".
 const implementations = {
   'pdf-save-pages': SavePages,
+  'pdf-split': Split,
+  'pdf-merge': Merge,
+  'pdf-compress': Compress,
 } as const;
-const Impl = implementations[tool.id as keyof typeof implementations];
+const Impl = implementations[tool.id as keyof typeof implementations] as (typeof implementations)[keyof typeof implementations] | undefined;
 ---
 
 <ToolHeader lang={lang} family={family.name[lang]} tool={tool.name[lang]} description={tool.description[lang]} />
-{Impl ? <Impl lang={lang} /> : <ComingSoon lang={lang} />}
+<div
+  class="tool-root"
+  data-file-tool
+  data-tool-id={tool.id}
+  data-tool-label={`${family.name[lang]} ${tool.name[lang]}`}
+  data-accept={Impl ? tool.accept : undefined}
+  data-multiple={String(!!tool.multiple)}
+>
+  {Impl ? <Impl lang={lang} /> : <ComingSoon lang={lang} />}
+</div>
+
+<style>
+  .tool-root {
+    display: contents;
+  }
+</style>

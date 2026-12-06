@@ -1,0 +1,165 @@
+---
+import FileDrop from '../../ui/FileDrop.astro';
+import PdfFileBar from './PdfFileBar.astro';
+import { useTranslations } from '../../../i18n/utils';
+import type { Locale } from '../../../i18n/ui';
+import '../../../styles/pdf-tool.css';
+
+const lang = Astro.props.lang as Locale;
+const t = useTranslations(lang);
+const strings = {
+  pages: t('pdf.pages', { n: '{n}' }),
+  error: t('drop.error'),
+  working: t('compress.working', { n: '{n}', total: '{total}' }),
+  saved: t('compress.saved', { pct: '{pct}' }),
+  grew: t('compress.grew'),
+};
+const levels = [
+  { id: 'optimize', name: t('compress.optimize'), desc: t('compress.optimizeDesc') },
+  { id: 'balanced', name: t('compress.balanced'), desc: t('compress.balancedDesc') },
+  { id: 'smallest', name: t('compress.smallest'), desc: t('compress.smallestDesc') },
+];
+---
+
+<div class="pdf-tool" data-file-target data-compress data-strings={JSON.stringify(strings)}>
+  <div class="empty" data-empty>
+    <FileDrop lang={lang} accept="application/pdf,.pdf" title={t('drop.title')} />
+    <p class="error" role="alert" data-error hidden></p>
+  </div>
+
+  <div class="loaded" data-loaded hidden>
+    <div class="toolbar">
+      <PdfFileBar lang={lang} />
+    </div>
+    <div class="body">
+      <fieldset class="levels">
+        <legend>{t('compress.level')}</legend>
+        {
+          levels.map((level, i) => (
+            <label class="level">
+              <input type="radio" name="level" value={level.id} checked={i === 1} data-level />
+              <span class="level-text">
+                <span class="level-name">{level.name}</span>
+                <span class="level-desc">{level.desc}</span>
+              </span>
+            </label>
+          ))
+        }
+      </fieldset>
+      <p class="note" data-image-note>{t('compress.imageNote')}</p>
+      <div class="run">
+        <button type="button" class="btn btn-primary" data-run>{t('compress.action')}</button>
+        <span class="progress" aria-live="polite" data-progress></span>
+      </div>
+      <div class="result" data-result hidden>
+        <p class="sizes"><span data-before></span> → <strong data-after></strong> <span class="saved" data-saved></span></p>
+        <p class="grew" data-grew hidden>{t('compress.grew')}</p>
+        <button type="button" class="btn" data-download>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"></path></svg>
+          {t('compress.download')}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { mountCompress } from '../../../tools/pdf/compress-client';
+  for (const el of document.querySelectorAll<HTMLElement>('[data-compress]')) mountCompress(el);
+</script>
+
+<style>
+  .body {
+    padding: 24px 28px 40px;
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .levels {
+    border: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  legend {
+    font-weight: 600;
+    margin-bottom: 10px;
+    padding: 0;
+  }
+  .level {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    cursor: pointer;
+    transition: border-color 150ms ease, background 150ms ease;
+  }
+  .level:has(input:checked) {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--surface) 92%, var(--accent));
+  }
+  .level input {
+    margin-top: 3px;
+    accent-color: var(--accent);
+  }
+  .level-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .level-name {
+    font-weight: 600;
+  }
+  .level-desc {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .run {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .progress {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .result {
+    padding: 16px 18px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start;
+    animation: pdf-rise 280ms var(--ease) both;
+  }
+  .result[hidden] {
+    display: none;
+  }
+  .sizes {
+    margin: 0;
+    font-size: 16px;
+  }
+  .saved {
+    margin-left: 6px;
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .grew {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+</style>

@@ -4,11 +4,26 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (locales as readonly string[]).includes(value);
 }
 
-/** Translate a key, filling {placeholders} from params. */
+/**
+ * Fill a message template. `{name}` inserts a value; `{name|one|other}` picks
+ * the singular or plural word by that value. Placeholder values such as "{n}"
+ * are passed through untouched so a template can be filled again later.
+ */
+export function formatMessage(template: string, params: Record<string, string | number> = {}): string {
+  return template
+    .replace(/\{(\w+)\|([^|}]*)\|([^}]*)\}/g, (whole, name: string, one: string, other: string) => {
+      const value = params[name];
+      if (value === undefined || (typeof value === 'string' && value.startsWith('{'))) return whole;
+      return Number(value) === 1 ? one : other;
+    })
+    .replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`));
+}
+
+/** Translate a key, filling placeholders from params (see formatMessage). */
 export function useTranslations(lang: Locale) {
   return function t(key: UiKey, params: Record<string, string | number> = {}): string {
     const template: string = ui[lang][key] ?? ui[defaultLocale][key];
-    return template.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`));
+    return formatMessage(template, params);
   };
 }
 

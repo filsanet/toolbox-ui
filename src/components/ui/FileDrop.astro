@@ -6,13 +6,14 @@ interface Props {
   lang: Locale;
   accept: string;
   title: string;
+  multiple?: boolean;
 }
-const { lang, accept, title } = Astro.props;
+const { lang, accept, title, multiple = false } = Astro.props;
 const t = useTranslations(lang);
 ---
 
 <label class="drop" data-file-drop>
-  <input type="file" accept={accept} class="visually-hidden" data-file-input />
+  <input type="file" accept={accept} multiple={multiple} class="visually-hidden" data-file-input />
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"></path><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg>
   <span class="title">{title}</span>
   <span class="or">{t('drop.or')}</span>
@@ -20,14 +21,17 @@ const t = useTranslations(lang);
 </label>
 
 <script>
-  // Any [data-file-drop] dispatches a bubbling "filechosen" CustomEvent<File>.
+  // Any [data-file-drop] dispatches a bubbling "filechosen" CustomEvent<File[]>.
   for (const zone of document.querySelectorAll<HTMLLabelElement>('[data-file-drop]')) {
     const input = zone.querySelector<HTMLInputElement>('[data-file-input]')!;
-    const emit = (file: File | undefined) => {
-      if (file) zone.dispatchEvent(new CustomEvent<File>('filechosen', { detail: file, bubbles: true }));
+    const emit = (list: FileList | null | undefined) => {
+      const files = [...(list ?? [])];
+      if (files.length === 0) return;
+      const detail = input.multiple ? files : files.slice(0, 1);
+      zone.dispatchEvent(new CustomEvent<File[]>('filechosen', { detail, bubbles: true }));
     };
     input.addEventListener('change', () => {
-      emit(input.files?.[0]);
+      emit(input.files);
       input.value = '';
     });
     zone.addEventListener('dragover', (e) => {
@@ -38,7 +42,7 @@ const t = useTranslations(lang);
     zone.addEventListener('drop', (e) => {
       e.preventDefault();
       delete zone.dataset.over;
-      emit(e.dataTransfer?.files[0]);
+      emit(e.dataTransfer?.files);
     });
   }
 </script>

@@ -29,3 +29,24 @@ export async function renderThumbnail(doc: PDFDocumentProxy, pageNumber: number,
   page.cleanup();
   return canvas;
 }
+
+/** Render a page to JPEG at the given resolution, keeping its size in points. */
+export async function renderPageJpeg(doc: PDFDocumentProxy, pageNumber: number, dpi: number, quality: number) {
+  const page = await doc.getPage(pageNumber);
+  const base = page.getViewport({ scale: 1 });
+  const viewport = page.getViewport({ scale: dpi / 72 });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(viewport.width);
+  canvas.height = Math.ceil(viewport.height);
+  const ctx = canvas.getContext('2d')!;
+  // JPEG has no transparency: paint white first so empty areas don't turn black.
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  await page.render({ canvas, viewport }).promise;
+  page.cleanup();
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('JPEG encoding failed'))), 'image/jpeg', quality),
+  );
+  canvas.width = canvas.height = 0;
+  return { jpeg: new Uint8Array(await blob.arrayBuffer()), width: base.width, height: base.height };
+}

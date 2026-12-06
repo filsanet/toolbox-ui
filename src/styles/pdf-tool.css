@@ -1,0 +1,193 @@
+/* Shared layout for PDF tools: file bar, toolbar and page thumbnail grid. */
+
+.pdf-tool {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.pdf-tool .empty {
+  padding: 32px 28px;
+  max-width: 760px;
+}
+
+.pdf-tool .error {
+  color: var(--accent-text);
+  margin: 12px 0 0;
+}
+
+.pdf-tool .loaded {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.pdf-tool .toolbar {
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pdf-tool .file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.pdf-tool .file-name {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.pdf-tool .replace {
+  font-size: 13px;
+  border-radius: 6px;
+  padding: 3px 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.pdf-tool .replace:focus-within {
+  outline: 2px solid var(--accent);
+}
+
+.pdf-tool .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pdf-tool .count {
+  margin-left: 8px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.pdf-tool .save {
+  margin-left: auto;
+}
+
+.pdf-tool .status {
+  margin: 0;
+  padding: 16px 28px 0;
+  color: var(--muted);
+}
+
+.pdf-tool .grid {
+  list-style: none;
+  margin: 0;
+  padding: 24px 28px 40px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 22px;
+  align-content: start;
+  background: var(--bg);
+}
+
+.pdf-tool .thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  animation: pdf-rise 320ms var(--ease) both;
+}
+
+.pdf-tool .page {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--thumb-bg);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms var(--ease);
+}
+
+.pdf-tool .page:hover {
+  transform: translateY(-2px);
+}
+
+.pdf-tool .page[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), var(--shadow);
+}
+
+.pdf-tool .sheet {
+  display: block;
+  aspect-ratio: 0.77;
+}
+
+.pdf-tool .sheet canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pdf-tool .check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1.5px solid #b8b8c0;
+  color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 120ms ease, border-color 120ms ease, transform 160ms var(--ease);
+}
+
+.pdf-tool .page[aria-pressed='true'] .check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  transform: scale(1.06);
+}
+
+.pdf-tool .num {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@keyframes pdf-rise {
+  from {
+  opacity: 0;
+  transform: translateY(6px);
+  }
+}
+
+/* Split: pages are grouped into files; alternate groups get a tint. */
+.pdf-tool .split-grid .thumb[data-group='1'] .page {
+  background: color-mix(in srgb, var(--thumb-bg) 92%, var(--accent));
+}
+.pdf-tool .split-grid .page:disabled {
+  cursor: default;
+}
+.pdf-tool .split-grid .page:disabled:hover {
+  transform: none;
+}
+.pdf-tool .split-grid .page:disabled .check {
+  display: none;
+}
+.pdf-tool .split-grid .page[aria-pressed='false'] .check {
+  opacity: 0;
+}
+.pdf-tool .split-grid .page:not([aria-pressed='true']):hover .check {
+  opacity: 1;
+  color: var(--muted);
+}
+.pdf-tool .split-grid .thumb[data-group] .num {
+  font-weight: 500;
+}
